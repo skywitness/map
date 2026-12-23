@@ -15,7 +15,7 @@
   padding: 3px 10px;
   border: 1px solid var(--border);
   border-radius: 999px;
-  font-size: 12px;
+  font-size: var(--text-xs);
 }
 
 .region-filter .segment.is-active {
@@ -28,7 +28,7 @@
 .region-note {
   display: block;
   margin-top: 6px;
-  font-size: 12px;
+  font-size: var(--text-xs);
   color: var(--ink-muted);
 }
 
@@ -47,7 +47,7 @@
 .row-en {
   margin-left: 8px;
   color: var(--ink-muted);
-  font-size: 12px;
+  font-size: var(--text-xs);
 }
 @media (max-width: 768px) {
   html:lang(zh) .row-en {

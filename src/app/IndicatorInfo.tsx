@@ -1,5 +1,6 @@
-import { useCallback, useId, useLayoutEffect, useMemo, useRef, useState } from 'react';
+import { useCallback, useId, useMemo, useRef, useState } from 'react';
 import { useDismiss } from '../controls/useDismiss';
+import { usePopoverFit } from '../controls/usePopoverFit';
 import { useT } from '../i18n';
 
 /**
@@ -16,18 +17,7 @@ export function IndicatorInfo({ text }: { text: string }) {
   useDismiss(open, useCallback(() => setOpen(false), []), inside, button);
   // 說明框靠按鈕的左緣；右邊放不下就往左移，不超出畫面
   const popover = useRef<HTMLDivElement>(null);
-  useLayoutEffect(() => {
-    const el = popover.current;
-    if (!open || !el) return;
-    const fit = () => {
-      el.style.left = '0';
-      const over = el.getBoundingClientRect().right - (document.documentElement.clientWidth - 16);
-      if (over > 0) el.style.left = `${-Math.ceil(over)}px`;
-    };
-    fit();
-    window.addEventListener('resize', fit);
-    return () => window.removeEventListener('resize', fit);
-  }, [open]);
+  usePopoverFit(open, popover);
   if (!text) return null;
   return (
     <div ref={root} className="indicator-info">

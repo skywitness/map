@@ -91,6 +91,29 @@ export const LayersIcon = () => (
   </Icon>
 );
 
+/** 3D：立方體 */
+export const CubeIcon = () => (
+  <Icon>
+    <path d="M9 2.2 15 5.6v6.8L9 15.8l-6-3.4V5.6Z" />
+    <path d="M3 5.6 9 9l6-3.4M9 9v6.8" />
+  </Icon>
+);
+
+/** 在地圖上標數值：標籤裡的數字 */
+export const ValuesIcon = () => (
+  <Icon>
+    <rect x="2" y="4" width="14" height="10" rx="2" />
+    <path d="M5.8 7.3 7 6.8v4.4M9.8 7.6c.3-.6 2.4-.9 2.4.5 0 1-2.4 1.8-2.4 3.1h2.5" strokeWidth="1.3" />
+  </Icon>
+);
+
+/** 框選：虛線框 */
+export const BoxIcon = () => (
+  <Icon>
+    <rect x="2.8" y="4" width="12.4" height="10" rx="1" strokeDasharray="2.6 1.9" />
+  </Icon>
+);
+
 /** 更多（手機上收起 3D、全螢幕、框選的選單） */
 export const MoreIcon = () => (
   <Icon>

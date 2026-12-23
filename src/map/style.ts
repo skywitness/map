@@ -54,8 +54,22 @@ export const COUNTRY_LABEL_SCALE = 1.2;
  * 國名與洲名最亮，其他地名次之，海名偏藍，道路名稱最淡
  */
 const DARK_LABELS: Record<string, { country: string; place: string; water: string; road: string; halo: string }> = {
-  dark: { country: '#efeee9', place: '#cfcdc8', water: '#9db3c9', road: '#aaa8a3', halo: 'rgba(0, 0, 0, 0.8)' },
-  fiord: { country: '#f1f5f9', place: '#d2e0e9', water: '#a9bedf', road: '#a6b8cf', halo: 'hsla(228, 60%, 14%, 0.85)' },
+  dark: { country: '#efeee9', place: '#cfcdc8', water: '#9db3c9', road: '#aaa8a3', halo: 'rgba(0, 0, 0, 0.9)' },
+  fiord: { country: '#f1f5f9', place: '#d2e0e9', water: '#a9bedf', road: '#a6b8cf', halo: 'hsla(219, 45%, 12%, 0.95)' },
+};
+
+/**
+ * 深色、深藍底圖的省名、城鎮名從哪一級開始畫（2026-12-23）：OpenFreeMap 的這兩個樣式從 0 級就全部畫，放大到 3 級時
+ * 整片省名蓋過國名；改成跟淺色的樣式（liberty）一樣
+ */
+const DARK_PLACE_MINZOOM: Record<string, number> = {
+  place_city_large: 3,
+  place_city: 4,
+  place_state: 5,
+  place_town: 6,
+  place_other: 8,
+  place_village: 9,
+  place_suburb: 10,
 };
 
 /** text-size 乘上倍數：數字、interpolate、step 運算式的輸出值，與舊的 { stops } 寫法 */
@@ -82,6 +96,8 @@ function readableLabels(style: StyleSpecification, url: string): void {
       layer.layout = { ...layer.layout, 'text-size': scaleTextSize(layer.layout?.['text-size'] ?? 16, COUNTRY_LABEL_SCALE) as number };
     }
     if (!colors) continue;
+    const from = DARK_PLACE_MINZOOM[layer.id];
+    if (from !== undefined) layer.minzoom = Math.max(layer.minzoom ?? 0, from);
     const kind =
       country || /continent/.test(layer.id)
         ? 'country'
@@ -95,7 +111,7 @@ function readableLabels(style: StyleSpecification, url: string): void {
       ...layer.paint,
       'text-color': colors[kind],
       'text-halo-color': colors.halo,
-      'text-halo-width': typeof width === 'number' ? Math.max(width, 1.2) : 1.2,
+      'text-halo-width': typeof width === 'number' ? Math.max(width, 1.7) : 1.7,
     };
   }
 }
@@ -116,6 +132,8 @@ export const LAND_UNTIL = 4.5;
 
 /** 深藍底圖（fiord）的陸地與海換成分得開的顏色（tokens.ts 的 DEEP_BLUE）；要在 splitWorldZoom 之前，世界視角才跟著換 */
 function deepBlue(style: StyleSpecification): void {
+  // 洲名（亞洲、Eurasia）淡到看不出字，在上了色的國家上只剩一塊灰影
+  style.layers = style.layers.filter((l) => l.id !== 'place_continent');
   for (const layer of style.layers) {
     if (layer.type === 'background') layer.paint = { ...layer.paint, 'background-color': DEEP_BLUE.land };
     else if (layer.type === 'fill' && layer['source-layer'] === 'water') layer.paint = { ...layer.paint, 'fill-color': DEEP_BLUE.sea };

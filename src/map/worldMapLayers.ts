@@ -708,11 +708,12 @@ export function valueLabelLayer(dark: boolean, font: DataDrivenPropertyValueSpec
 export const BUBBLE_LABEL_SOURCE = 'bubble-labels';
 export function bubbleLabelLayer(dark: boolean, font: DataDrivenPropertyValueSpecification<string[]>): LayerSpecification {
   const r = ['get', 'r'] as ExpressionSpecification;
-  const offset = (size: number): ExpressionSpecification => ['+', ['/', r, size], 0.25];
+  const offset = (size: number): ExpressionSpecification => ['+', ['/', r, size], 0.35];
   return {
     id: BUBBLE_LABEL_SOURCE,
     type: 'symbol',
     source: BUBBLE_LABEL_SOURCE,
+    filter: ['>=', ['zoom'], ['get', 'z']],
     layout: {
       // 欄位不要叫 name：WorldMap 換語言時會改寫所有讀 name 的文字圖層（isNameLayer）
       'text-field': ['get', 'label'],
@@ -722,7 +723,7 @@ export function bubbleLabelLayer(dark: boolean, font: DataDrivenPropertyValueSpe
       'text-variable-anchor': ['top', 'bottom', 'right', 'left'],
       'text-radial-offset': ['interpolate', ['linear'], ['zoom'], 1, offset(13), 4, offset(15.5), 7, offset(18)],
       'text-justify': 'auto',
-      'text-padding': 1,
+      'text-padding': 3,
       'symbol-sort-key': ['-', 0, r],
     },
     paint: {
@@ -732,6 +733,21 @@ export function bubbleLabelLayer(dark: boolean, font: DataDrivenPropertyValueSpe
     },
   };
 }
+
+/** 圓占位的圖層：跟國名同一個 source，透明的 2×2 px 圖示放大成圓的大小，自己一定放、別的字要讓開 */
+export const BUBBLE_BLOCK_LAYER = 'bubble-block';
+export const BUBBLE_BLOCK_IMAGE = 'blank-2px';
+export function bubbleBlockLayer(): LayerSpecification {
+  return {
+    id: BUBBLE_BLOCK_LAYER,
+    type: 'symbol',
+    source: BUBBLE_LABEL_SOURCE,
+    layout: { 'icon-image': BUBBLE_BLOCK_IMAGE, 'icon-size': ['get', 'r'], 'icon-padding': 0, 'icon-allow-overlap': true },
+  };
+}
+
+/** 大小排第 rank 名（0 起算）的國家，國名從地圖縮放幾級開始寫：先寫大的，放大後才寫小的 */
+export const bubbleNameZoom = (rank: number) => (rank < 80 ? 0 : rank < 120 ? 3 : 4);
 
 /** 比例圓的指標時，沒有資料的國家的國名淡一點（底圖國名圖層的 text-opacity） */
 export const NO_DATA_NAME_OPACITY = 0.45;

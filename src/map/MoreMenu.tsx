@@ -1,21 +1,24 @@
-import { useEffect, useId, useRef, useState, type KeyboardEvent } from 'react';
+import { useEffect, useId, useRef, useState, type KeyboardEvent, type ReactNode } from 'react';
 import { useT } from '../i18n';
 import { MoreIcon } from './MapIcons';
 
 export interface MoreMenuItem {
   id: string;
   label: string;
+  icon: ReactNode;
   /** 開關類（3D、框選）傳目前的狀態，項目是 menuitemcheckbox；動作類（全螢幕）不傳 */
   checked?: boolean;
   disabled?: boolean;
   /** 不能用時的原因（3D 時不能框選），寫在項目下面 */
   note?: string;
+  /** 一直寫在項目下面的說明（定位：位置只在這台裝置用） */
+  hint?: string;
   onSelect: () => void;
 }
 
 /**
- * 手機上地圖右上角的「更多」：3D、全螢幕、框選收進這裡，按鈕列從 7–8 顆減到 4 顆
- * （原本占了地圖將近一半的高度）。外觀與鍵盤操作跟底圖選單（BasemapMenu.tsx）一樣。
+ * 地圖右上角的「更多」：不常用的功能收進這裡，附圖示與文字。2026-12-23 起桌機也有（原本 10 顆只有圖示的鈕，「12」這種很難猜）。
+ * 外觀與鍵盤操作跟底圖選單（BasemapMenu.tsx）一樣。
  */
 export function MoreMenu({ items }: { items: MoreMenuItem[] }) {
   const t = useT();
@@ -87,6 +90,7 @@ export function MoreMenu({ items }: { items: MoreMenuItem[] }) {
               aria-checked={item.checked}
               aria-disabled={item.disabled}
               tabIndex={-1}
+              data-tool={item.id}
               className="map-menu-item more-item"
               onClick={() => {
                 if (item.disabled) return;
@@ -94,12 +98,16 @@ export function MoreMenu({ items }: { items: MoreMenuItem[] }) {
                 item.onSelect();
               }}
             >
-              <span className="more-check" aria-hidden="true">
-                {item.checked ? '✓' : ''}
+              <span className="more-icon" aria-hidden="true">
+                {item.icon}
               </span>
-              <span>
+              <span className="more-text">
                 {item.label}
                 {item.disabled && item.note && <span className="more-note">{item.note}</span>}
+                {item.hint && <span className="more-note">{item.hint}</span>}
+              </span>
+              <span className="more-check" aria-hidden="true">
+                {item.checked ? '✓' : ''}
               </span>
             </button>
           ))}

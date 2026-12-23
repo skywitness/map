@@ -2,6 +2,7 @@ import { lazy, Suspense, useCallback, useEffect, useLayoutEffect, useMemo, useRe
 import { CountrySearch } from './controls/CountrySearch';
 import { useHotkeys } from './controls/hotkeys';
 import type { PaletteAction } from './controls/CommandPalette';
+import { OptionPicker } from './controls/OptionPicker';
 import { SavedViews } from './controls/SavedViews';
 import { ShareMenu } from './controls/ShareMenu';
 import { StatusCard } from './controls/StatusCard';
@@ -1061,53 +1062,29 @@ export function App() {
             {/* 主題名稱（2026-11-03 從頂列的分類按鈕搬來，換主題時分類按鈕不會移動）；純地圖寫頁面標題 */}
             <h2 className="page-title">{pure ? topic.title : topic.shortTitle}</h2>
             {!pure && dimension && usesDimension(indicator) && (
-              <label className="select-field">
-                <span>{dimension.label}</span>
-                <select value={item ?? ''} onChange={(e) => update({ item: e.target.value })}>
-                  {groupOptions(dimension.options, dimension.followsSelection ? lang : null).map(([group, options]) =>
-                    group ? (
-                      <optgroup key={group} label={group}>
-                        {options.map((o) => (
-                          <option key={o.id} value={o.id}>
-                            {o.label}
-                          </option>
-                        ))}
-                      </optgroup>
-                    ) : (
-                      options.map((o) => (
-                        <option key={o.id} value={o.id}>
-                          {o.label}
-                        </option>
-                      ))
-                    ),
-                  )}
-                </select>
-              </label>
+              <OptionPicker
+                label={dimension.label}
+                value={item ?? ''}
+                groups={groupOptions(dimension.options, dimension.followsSelection ? lang : null)}
+                onChange={(id) => update({ item: id })}
+              />
             )}
             {pure ? null : topic.indicators.length > MAX_SEGMENTS || (narrow && topic.indicators.length > 2) ? (
-              <label className="select-field is-indicator">
-                <span>{t.indicator}</span>
-                <select value={indicator.id} onChange={(e) => chooseIndicator(e.target.value)}>
-                  {/* 指標有 menuGroup 時分組（optgroup），例如產業結構與工業的四組 */}
-                  {groupOptions(
-                    topic.indicators.map((ind) => ({ id: ind.id, label: ind.label, group: ind.menuGroup })),
-                    null,
-                  ).map(([group, options]) => {
-                    const items = options.map((o) => (
-                      <option key={o.id} value={o.id}>
-                        {o.label}
-                      </option>
-                    ));
-                    return group ? (
-                      <optgroup key={group} label={group}>
-                        {items}
-                      </optgroup>
-                    ) : (
-                      items
-                    );
-                  })}
-                </select>
-              </label>
+              <OptionPicker
+                className="is-indicator"
+                label={t.indicator}
+                value={indicator.id}
+                // 指標有 menuGroup 時分組，例如產業結構與工業的四組；右邊寫單位
+                groups={groupOptions(
+                  topic.indicators.map((ind) => ({ id: ind.id, label: ind.label, group: ind.menuGroup, hint: ind.unit })),
+                  null,
+                )}
+                onChange={chooseIndicator}
+                onPeek={(id) => {
+                  const ind = topic.indicators.find((x) => x.id === id);
+                  if (ind) prefetchIndicator(ind);
+                }}
+              />
             ) : (
               <div className="indicator-picker" role="radiogroup" aria-label={t.indicator}>
                 {topic.indicators.map((ind) => (

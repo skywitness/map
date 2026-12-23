@@ -101,7 +101,19 @@ import { MoreMenu, type MoreMenuItem } from './MoreMenu';
 import { PlacePopup } from './PlacePopup';
 import { NARROW_QUERY, useMediaQuery } from '../lib/useMediaQuery';
 import { useMapTokens } from './palettes';
-import { ExitFullscreenIcon, FlatIcon, FullscreenIcon, GlobeIcon, LocateIcon, MinusIcon, PlusIcon, ResetIcon } from './MapIcons';
+import {
+  BoxIcon,
+  CubeIcon,
+  ExitFullscreenIcon,
+  FlatIcon,
+  FullscreenIcon,
+  GlobeIcon,
+  LocateIcon,
+  MinusIcon,
+  PlusIcon,
+  ResetIcon,
+  ValuesIcon,
+} from './MapIcons';
 import { Pins, type PinConfig } from './pins';
 import { loadDayTile, SATELLITE_EXTRA, SATELLITE_PROTOCOL, syncSatelliteDay, validDay } from './satelliteDay';
 import { syncTilesOverlays } from './tilesOverlay';
@@ -165,6 +177,10 @@ import {
   CATEGORY_HATCH_SOURCE,
   BUBBLE_LABEL_SOURCE,
   bubbleLabelLayer,
+  BUBBLE_BLOCK_IMAGE,
+  BUBBLE_BLOCK_LAYER,
+  bubbleBlockLayer,
+  bubbleNameZoom,
   VALUE_SOURCE,
   valueLabelLayer,
 } from './worldMapLayers';
@@ -595,6 +611,9 @@ export function WorldMap(props: WorldMapProps) {
     // 比例圓的國名（圓的外面）：畫在底圖地名的上面，國名先放
     m.addSource(BUBBLE_LABEL_SOURCE, { type: 'geojson', data: EMPTY });
     m.addLayer(bubbleLabelLayer(dark, labelFont(m, /country|place/)));
+    // 圓也占位（透明的圖示）：國名、底圖的地名都不會壓在別國的圓上。畫在國名上面才會先排
+    if (!m.hasImage(BUBBLE_BLOCK_IMAGE)) m.addImage(BUBBLE_BLOCK_IMAGE, { width: 2, height: 2, data: new Uint8Array(16) });
+    m.addLayer(bubbleBlockLayer());
     // 側欄的標記、游標的對蹠點：畫在最上面（連底圖的地名也蓋過，「台北的對蹠點」才不會被當地的地名壓住）
     for (const id of [MARKS_SOURCE, POINTER_SOURCE]) m.addSource(id, { type: 'geojson', data: EMPTY });
     for (const layer of markLayers(dark, labelFont(m))) m.addLayer(layer);
@@ -1134,6 +1153,8 @@ export function WorldMap(props: WorldMapProps) {
     // 圓餅的解析度依這一年（漸變的終點）的半徑選，漸變中不換圖
     const pieTiers = pies ? new Map([...target].map(([iso3, r]) => [iso3, pieTier(r)])) : null;
     const pieSet = pies && pieTiers ? syncPieImages(map, pies, pieTiers, pieDrawnRef.current) : null;
+    // 國名從哪一級開始寫：依這一年的大小排名（漸變中不變）；台灣與選到的國家一直都寫
+    const nameZoom = new Map([...target].sort((a, b) => b[1] - a[1]).map(([iso3], i) => [iso3, iso3 === 'TWN' || iso3 === selected ? 0 : bubbleNameZoom(i)]));
     const draw = (radii: Map<string, number>) => {
       const features: GeoJSON.Feature[] = [];
       // 國名寫在圓的外面（只寫這一年有圓的國家，跟著漸變的半徑移動；消失中的圓改回底圖的國名）
@@ -1145,7 +1166,7 @@ export function WorldMap(props: WorldMapProps) {
         const ps = pieSet?.has(iso3) ? pieTiers!.get(iso3) : undefined;
         if (r > 0.3) features.push({ type: 'Feature', properties: ps ? { iso3, r, pie: 1, ps } : { iso3, r }, geometry: { type: 'Point', coordinates: at } });
         if (target.has(iso3)) {
-          labels.push({ type: 'Feature', properties: { label: countryName(iso3, countryTable, lang), r }, geometry: { type: 'Point', coordinates: at } });
+          labels.push({ type: 'Feature', properties: { label: countryName(iso3, countryTable, lang), r, z: nameZoom.get(iso3) ?? 0 }, geometry: { type: 'Point', coordinates: at } });
         }
       }
       sendBubbles(source, features);
@@ -1193,7 +1214,7 @@ export function WorldMap(props: WorldMapProps) {
       geometry: circlePolygon(anchors.get(iso3)!, COLUMN_RADIUS_KM),
     }));
     (map.getSource('columns') as GeoJSONSource).setData({ type: 'FeatureCollection', features: columns });
-  }, [revision, values, radius, anchors, bubbleMax, indicator, countryTable, lang, pies]);
+  }, [revision, values, radius, anchors, bubbleMax, indicator, countryTable, lang, pies, selected]);
   useEffect(() => () => cancelAnimationFrame(bubbleFrameRef.current), []);
 
   // 資料第一次畫到地圖上：通知 App（之後才載入精細國界、預先下載），並留下 performance mark「map-data」
@@ -1872,6 +1893,7 @@ export function WorldMap(props: WorldMapProps) {
     show('bubbles', !extrude);
     show('bubble-pies', !extrude);
     show(BUBBLE_LABEL_SOURCE, !extrude);
+    show(BUBBLE_BLOCK_LAYER, !extrude);
     show('data-tiny', !slabs && !gridOn && !flagsOn && !bare);
     show('data-border', !slabs && !bare);
     show('data-highlight', !slabs && !bare);
@@ -2057,22 +2079,58 @@ export function WorldMap(props: WorldMapProps) {
     else void (containerRef.current?.closest<HTMLElement>('[data-fullscreen-root]') ?? containerRef.current)?.requestFullscreen?.();
   };
 
+  const resetView = () =>
+    mapRef.current?.easeTo({
+      center: INITIAL_CENTER,
+      zoom: fitGlobeZoom(mapRef.current.getContainer().clientHeight),
+      duration: 800,
+    });
+
   // 地圖上標數值：上色、比例圓、類別圖的指標才有（網格、3D 時開關照樣在，只是不畫）
   const canLabel =
     Boolean(props.onValueLabelsChange) && ['choropleth', 'bubble', 'categorical'].includes(indicator.layer.kind);
-  // 手機上 3D、全螢幕、框選收進「更多」（MoreMenu.tsx），按鈕列剩回到全球、平面／地球儀、底圖、更多。
-  // 只有一項時照樣放在按鈕列，不必多點一下
+  // 不常用的功能都收進「更多」（MoreMenu.tsx，附圖示與文字；2026-12-23 起桌機也是）：列上只留放大、縮小、圖層、全螢幕與它，
+  // 手機的全螢幕也收進去
   const moreItems: MoreMenuItem[] = [
-    ...(onThreeDChange ? [{ id: '3d', label: t.threeD, checked: threeD, onSelect: toggleThreeD }] : []),
-    ...(canFullscreen ? [{ id: 'fullscreen', label: fullscreen ? t.exitFullscreen : t.fullscreen, onSelect: toggleFullscreen }] : []),
-    ...(onBoxChange
-      ? [{ id: 'box', label: boxToolLabel, checked: boxMode, disabled: threeD, note: t.boxIn3d, onSelect: () => setBoxMode((m) => !m) }]
-      : []),
+    { id: 'reset', label: t.resetView, icon: <ResetIcon />, onSelect: resetView },
+    { id: 'locate', label: t.locateShort, hint: t.locateHint, icon: <LocateIcon />, onSelect: locate },
+    {
+      id: 'projection',
+      label: projection === 'globe' ? t.toFlat : t.toGlobe,
+      icon: projection === 'globe' ? <FlatIcon /> : <GlobeIcon />,
+      disabled: flatIn3d,
+      note: t.globeIn3d,
+      onSelect: () => setGlobe((g) => !g),
+    },
+    ...(onThreeDChange ? [{ id: '3d', label: t.threeD, icon: <CubeIcon />, checked: threeD, onSelect: toggleThreeD }] : []),
     ...(canLabel
-      ? [{ id: 'values', label: t.valueLabels, checked: Boolean(props.valueLabels), onSelect: () => props.onValueLabelsChange!(!props.valueLabels) }]
+      ? [
+          {
+            id: 'values',
+            label: t.valueLabels,
+            icon: <ValuesIcon />,
+            checked: Boolean(props.valueLabels),
+            onSelect: () => props.onValueLabelsChange!(!props.valueLabels),
+          },
+        ]
+      : []),
+    ...(onBoxChange
+      ? [
+          {
+            id: 'box',
+            label: boxToolLabel,
+            icon: <BoxIcon />,
+            checked: boxMode,
+            disabled: threeD,
+            note: t.boxIn3d,
+            onSelect: () => setBoxMode((m) => !m),
+          },
+        ]
+      : []),
+    ...(narrow && canFullscreen
+      ? [{ id: 'fullscreen', label: fullscreen ? t.exitFullscreen : t.fullscreen, icon: <FullscreenIcon />, onSelect: toggleFullscreen }]
       : []),
   ];
-  const collapseMore = narrow && moreItems.length > 1;
 
   // 寬螢幕的地圖兩旁有空位（地球儀只佔中間）：圖例上面列出數值最高、最低的國家
   const kind = indicator.layer.kind;
@@ -2225,41 +2283,9 @@ export function WorldMap(props: WorldMapProps) {
             </button>
           </>
         )}
-        <button
-          type="button"
-          onClick={() =>
-            mapRef.current?.easeTo({
-              center: INITIAL_CENTER,
-              zoom: fitGlobeZoom(mapRef.current.getContainer().clientHeight),
-              duration: 800,
-            })
-          }
-          aria-label={t.resetView}
-          title={t.resetView}
-        >
-          <ResetIcon />
-        </button>
-        <button type="button" onClick={locate} aria-label={t.locateMe} title={t.locateMe} aria-busy={locating === 'busy'}>
-          <LocateIcon />
-        </button>
-        <button
-          type="button"
-          onClick={() => !flatIn3d && setGlobe((g) => !g)}
-          aria-disabled={flatIn3d}
-          aria-label={projection === 'globe' ? t.toFlat : t.toGlobe}
-          title={flatIn3d ? t.globeIn3d : projection === 'globe' ? t.toFlat : t.toGlobe}
-        >
-          {projection === 'globe' ? <FlatIcon /> : <GlobeIcon />}
-        </button>
-        {!collapseMore && onThreeDChange && (
-          <button
-            type="button"
-            className={`map-text-button map-toggle${threeD ? ' is-active' : ''}`}
-            onClick={toggleThreeD}
-            aria-pressed={threeD}
-            aria-label={t.threeD}
-            title={threeD ? t.threeDLeave : t.threeDEnter}
-          >
+        {/* 3D、框選打開時才放在列上：看得出開著，按一下就關（平常在「更多」裡） */}
+        {threeD && onThreeDChange && (
+          <button type="button" className="map-text-button map-toggle is-active" onClick={toggleThreeD} aria-pressed={true} aria-label={t.threeD} title={t.threeDLeave}>
             3D
           </button>
         )}
@@ -2277,26 +2303,9 @@ export function WorldMap(props: WorldMapProps) {
             </svg>
           </button>
         )}
-        {!collapseMore && canFullscreen && (
-          <button
-            type="button"
-            onClick={toggleFullscreen}
-            aria-label={fullscreen ? t.exitFullscreen : t.fullscreen}
-            title={fullscreen ? t.exitFullscreen : t.fullscreen}
-          >
-            {fullscreen ? <ExitFullscreenIcon /> : <FullscreenIcon />}
-          </button>
-        )}
-        {!collapseMore && canLabel && (
-          <button
-            type="button"
-            className={`map-text-button map-toggle${props.valueLabels ? ' is-active' : ''}`}
-            onClick={() => props.onValueLabelsChange!(!props.valueLabels)}
-            aria-pressed={Boolean(props.valueLabels)}
-            aria-label={t.valueLabels}
-            title={props.valueLabels ? t.valueLabelsOff : t.valueLabels}
-          >
-            12
+        {boxMode && (
+          <button type="button" className="box-tool is-active" onClick={() => setBoxMode(false)} aria-pressed={true} aria-label={boxToolLabel} title={t.boxToolActive}>
+            <BoxIcon />
           </button>
         )}
         {onBasemapChange && (
@@ -2309,22 +2318,17 @@ export function WorldMap(props: WorldMapProps) {
             personal={props.personal}
           />
         )}
-        {collapseMore && <MoreMenu items={moreItems} />}
-        {!collapseMore && onBoxChange && (
+        {!narrow && canFullscreen && (
           <button
             type="button"
-            className={`box-tool${boxMode ? ' is-active' : ''}`}
-            onClick={() => !threeD && setBoxMode((m) => !m)}
-            aria-pressed={boxMode}
-            aria-disabled={threeD}
-            aria-label={boxToolLabel}
-            title={threeD ? t.boxIn3d : boxMode ? t.boxToolActive : boxToolLabel}
+            onClick={toggleFullscreen}
+            aria-label={fullscreen ? t.exitFullscreen : t.fullscreen}
+            title={fullscreen ? t.exitFullscreen : t.fullscreen}
           >
-            <svg viewBox="0 0 16 16" width="16" height="16" aria-hidden="true">
-              <rect x="2.5" y="3.5" width="11" height="9" rx="1" fill="none" stroke="currentColor" strokeWidth="1.5" strokeDasharray="2.5 1.5" />
-            </svg>
+            {fullscreen ? <ExitFullscreenIcon /> : <FullscreenIcon />}
           </button>
         )}
+        <MoreMenu items={moreItems} />
       </div>
 
       {boxMode && <div className="map-hint">{t.boxHint}</div>}

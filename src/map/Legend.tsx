@@ -160,7 +160,7 @@ export function ChoroplethLegend(props: ChoroplethLegendProps) {
   );
 }
 
-const LABEL_GAP = 13;
+const LABEL_GAP = 14;
 
 /** 比例圓圖例的版面（px）：同心圓底部對齊，標籤在圓頂高度 */
 export interface BubbleLegendModel {
@@ -189,8 +189,8 @@ export function bubbleLegendModel(indicator: Indicator, radius: ScalePower<numbe
     items[i].labelY = Math.max(items[i].labelY, items[i - 1].labelY + LABEL_GAP);
   }
   const height = Math.max(baseline, items[items.length - 1]?.labelY ?? 0) + 7;
-  // 標籤的寬度依字數估（11px 字：中日文約 11px、其他約 6.4px）；原本固定 52px，「1,000 TWh」會被切掉（2026-11-01）
-  const textWidth = Math.max(0, ...items.map(({ label }) => [...label].reduce((w, ch) => w + (/[\u2e80-\u9fff\uf900-\ufaff\uff00-\uffef]/.test(ch) ? 11 : 6.4), 0)));
+  // 標籤的寬度依字數估（12px 字：中日文約 12px、其他約 7px）；原本固定 52px，「1,000 TWh」會被切掉（2026-11-01）
+  const textWidth = Math.max(0, ...items.map(({ label }) => [...label].reduce((w, ch) => w + (/[\u2e80-\u9fff\uf900-\ufaff\uff00-\uffef]/.test(ch) ? 12 : 7), 0)));
   return { items, maxR, baseline, labelX, width: labelX + Math.max(52, Math.ceil(textWidth) + 2), height };
 }
 
@@ -222,7 +222,7 @@ export function BubbleLegend({ indicator, title, radius, tokens, pieShown = true
               fill="none"
               stroke={tokens.axis}
             />
-            <text x={labelX} y={labelY} dy="0.35em" fill={tokens.inkSecondary} fontSize={11}>
+            <text x={labelX} y={labelY} dy="0.35em" fill={tokens.inkSecondary} fontSize={12}>
               {label}
             </text>
           </g>
@@ -301,7 +301,7 @@ export function ColumnLegend({ indicator, title, max, color, tokens }: ColumnLeg
         {bars.map(({ label, x, h }) => (
           <g key={label}>
             <rect x={x - 6} y={baseline - h} width={12} height={h} rx={1.5} fill={color} />
-            <text x={x} y={baseline - h - 4} textAnchor="middle" fill={tokens.inkSecondary} fontSize={11}>
+            <text x={x} y={baseline - h - 4} textAnchor="middle" fill={tokens.inkSecondary} fontSize={12}>
               {label}
             </text>
           </g>
@@ -369,7 +369,7 @@ export function FlowLegend({ indicator, title, direction, max, tokens }: FlowLeg
         {rows.map(({ label, width, y }) => (
           <g key={label}>
             <line x1={2} x2={2 + lineLength} y1={y} y2={y} stroke={colors.mid} strokeWidth={width} strokeLinecap="round" />
-            <text x={lineLength + 12} y={y} dy="0.35em" fill={tokens.inkSecondary} fontSize={11}>
+            <text x={lineLength + 12} y={y} dy="0.35em" fill={tokens.inkSecondary} fontSize={12}>
               {label}
             </text>
           </g>

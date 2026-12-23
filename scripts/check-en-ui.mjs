@@ -22,6 +22,23 @@ import { createRequire } from 'node:module';
 import { fileURLToPath } from 'node:url';
 import { createServer } from 'vite';
 
+/** 選項面板（OptionPicker.tsx）：列出全部選項、選一個 */
+async function pickerValues(page, sel) {
+  await page.click(`${sel} .option-picker-button`);
+  const values = await page.$$eval(`${sel} [role="option"]`, (o) => o.map((x) => x.dataset.id));
+  await page.keyboard.press('Escape');
+  return values;
+}
+async function pick(page, sel, value) {
+  await page.click(`${sel} .option-picker-button`);
+  await page.$$eval(`${sel} [role="option"]`, (o, v) => o.find((x) => x.dataset.id === v).click(), value);
+}
+/** 地圖右上角「更多」裡的功能 */
+async function mapTool(page, id) {
+  await page.click('.more-menu > button');
+  await page.click(`[data-tool="${id}"]`);
+}
+
 const ROOT = fileURLToPath(new URL('..', import.meta.url));
 const CJK = /[\u3000-\u303f\u3400-\u9fff\uf900-\ufaff\uff01-\uff60]/;
 // 第一個國家用帶 lang=en 的網址打開，其他的用搜尋框選（不重新載入，比較快）
@@ -214,20 +231,15 @@ async function main() {
       await check(page, `${topic}`);
       if (!detailed(topic)) continue;
 
-      const indicatorSelect = await page.$('.controls-left .select-field:last-child select');
+      // 指標、子項目是選項面板（src/controls/OptionPicker.tsx）：指標的多 is-indicator，5 個以下是並排的按鈕
+      const indicatorSelect = await page.$('.option-picker.is-indicator');
       const segments = await page.$$('.indicator-picker .segment');
-      const indicatorCount = indicatorSelect
-        ? await page.$$eval('.controls-left .select-field:last-child select option', (o) => o.length)
-        : segments.length;
+      const indicators = indicatorSelect ? await pickerValues(page, '.option-picker.is-indicator') : [];
+      const indicatorCount = indicatorSelect ? indicators.length : segments.length;
       let checkedItem = false;
       for (let ii = 0; ii < indicatorCount; ii++) {
         if (indicatorSelect) {
-          const value = await page.$$eval(
-            '.controls-left .select-field:last-child select option',
-            (o, i) => o[i].value,
-            ii,
-          );
-          await page.select('.controls-left .select-field:last-child select', value);
+          await pick(page, '.option-picker.is-indicator', indicators[ii]);
         } else {
           const segs = await page.$$('.indicator-picker .segment');
           await segs[ii].click();
@@ -237,12 +249,11 @@ async function main() {
         await check(page, `${topic}/${ind} 地圖`);
 
         // 有子項目（農產品、出口產業）的指標：子項目選單在最前面，換成最後一個選項再檢查一次
-        const fields = await page.$$('.controls-left .select-field');
-        if (!checkedItem && fields.length === (indicatorSelect ? 2 : 1)) {
+        const itemPicker = '.option-picker:not(.is-indicator)';
+        if (!checkedItem && (await page.$(itemPicker))) {
           checkedItem = true;
-          const sel = '.controls-left .select-field:first-child select';
-          const values = await page.$$eval(`${sel} option`, (o) => o.map((x) => x.value));
-          await page.select(sel, values[values.length - 1]);
+          const values = await pickerValues(page, itemPicker);
+          await pick(page, itemPicker, values[values.length - 1]);
           await settle(page);
           await check(page, `${topic}/${ind} 子項目 ${values[values.length - 1]}`);
         }
@@ -306,7 +317,7 @@ async function main() {
       await page.waitForFunction(() => /people/.test(document.querySelector('.box-result')?.textContent ?? ''), { timeout: 60000 }).catch(() => {});
       await settle(page);
       await check(page, 'population 框選');
-      await page.click('.box-tool');
+      await mapTool(page, 'box');
       await sleep(100);
       await check(page, 'population 框選模式');
       await page.keyboard.press('Escape');
@@ -318,11 +329,10 @@ async function main() {
         await settle(page);
         await check(page, `3D ${ind}`);
       }
-      const threeD = await page.$('.map-toggle');
-      if (threeD) {
-        await threeD.click(); // 關掉
+      if (await page.$('.map-toggle')) {
+        await page.click('.map-toggle'); // 關掉（打開時才在按鈕列上）
         await settle(page);
-        await (await page.$('.map-toggle'))?.click(); // 再打開，出現操作提示
+        await mapTool(page, '3d'); // 再打開，出現操作提示
         await sleep(300);
         await check(page, '3D 操作提示');
       }

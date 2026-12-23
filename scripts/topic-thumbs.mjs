@@ -81,7 +81,13 @@ try {
     await page.waitForFunction(() => window.__map?.isStyleLoaded(), { timeout: 60_000 });
     // 換成平面地圖、藏起地名，整個世界放進畫面（麥卡托：寬度剛好是地球一圈）
     await page.evaluate(() => {
-      document.querySelector('.map-zoom button[aria-label*="平面"], .map-zoom button[aria-label*="flat"]')?.click();
+      // 「更多」選單裡的「切換成平面地圖」（已經是平面時文字是「切換成地球儀」，不按）
+      document.querySelector('.more-menu > button')?.click();
+    });
+    await page.evaluate(() => {
+      const item = document.querySelector('[data-tool="projection"]');
+      if (/平面|flat/.test(item?.textContent ?? '')) item.click();
+      else document.querySelector('.more-menu > button')?.click();
     });
     await new Promise((r) => setTimeout(r, 1500));
     await page.evaluate((w, view) => {

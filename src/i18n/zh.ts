@@ -148,6 +148,9 @@ export const zh = {
   /** 資料來源收成一行時右邊的字 */
   sourceCount: (n: number) => `共 ${n} 項`,
   indicatorInfo: '這個指標的說明',
+  /** 選項面板（OptionPicker.tsx）：搜尋框的提示，label 是「指標」「商品」等 */
+  pickerSearch: (label: string) => `搜尋${label}`,
+  pickerEmpty: '沒有符合的項目',
   playSettings: '播放設定：速度、循環、播放的年份',
   playSpeed: '速度',
   playLoop: '循環播放',
@@ -183,7 +186,8 @@ export const zh = {
   zoomIn: '放大',
   zoomOut: '縮小',
   resetView: '回到全球',
-  locateMe: '定位我（移到你所在的位置；位置只在這台裝置用）',
+  locateShort: '移到我的位置',
+  locateHint: '位置只在這台裝置用',
   locateFailed: '沒有取得你的位置（瀏覽器沒有允許或定位失敗）',
   youAreHere: '你在這裡',
   pinMain: '觀察點（可以拖，或用方向鍵移動）',

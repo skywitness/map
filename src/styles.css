@@ -28,6 +28,14 @@
   --cat-solid-geo: #088f77;
   --cat-solid-trips: #74065c;
   --cat-solid-leisure: #c8461a;
+  /* 字級（2026-12-23 統一，原本 16 種）：只用這 6 種，最小 12px；--text-hero 只給播放年份時地圖上的大數字 */
+  --text-xs: 12px;
+  --text-sm: 13px;
+  --text-md: 14px;
+  --text-lg: 16px;
+  --text-xl: 20px;
+  --text-2xl: 28px;
+  --text-hero: 44px;
   --radius: 8px;
   --gutter: 16px;
   /* 動畫的時間與曲線（2026-10-30 統一）：按鈕、箭頭、淡入淡出用 --motion-fast，
@@ -319,7 +327,7 @@ button {
     /* 右邊留出收起鈕伸進來的 16px，第一行的字才不會被它蓋住 */
     padding: 6px 16px 6px 0;
     border-top: 0;
-    font-size: 12px;
+    font-size: var(--text-xs);
   }
 
   /* 時間軸、資料來源各一段（app/MapDock.tsx 的 DockPart，2026-11-10）：右上角跟圖例一樣的收起鈕，
@@ -365,7 +373,7 @@ button {
     background: none;
     color: var(--ink-secondary);
     font: inherit;
-    font-size: 12px;
+    font-size: var(--text-xs);
     text-align: left;
     cursor: pointer;
   }
@@ -446,7 +454,7 @@ button {
 
 .brand {
   margin: 0;
-  font-size: 18px;
+  font-size: var(--text-xl);
   font-weight: 650;
   white-space: nowrap;
 }
@@ -460,7 +468,7 @@ button {
   border: 1px solid var(--border);
   background: var(--grid);
   color: var(--ink-secondary);
-  font-size: 12px;
+  font-size: var(--text-xs);
   white-space: nowrap;
 }
 
@@ -624,7 +632,7 @@ button {
 /* 小標題（顏色只標示分類，文字照用 ink） */
 .topic-menu-heading {
   padding: 8px 10px 2px;
-  font-size: 12px;
+  font-size: var(--text-xs);
   font-weight: 600;
   color: var(--ink-secondary);
 }
@@ -671,13 +679,13 @@ button {
 
 .topic-item-title {
   grid-column: 2;
-  font-size: 14px;
+  font-size: var(--text-md);
   font-weight: 600;
 }
 
 .topic-item-summary {
   grid-column: 2;
-  font-size: 12px;
+  font-size: var(--text-xs);
   color: var(--ink-secondary);
   max-width: 320px;
 }
@@ -714,7 +722,7 @@ button {
   border-radius: 0 0 6px 6px;
   background: none;
   color: var(--accent-text);
-  font-size: 13px;
+  font-size: var(--text-sm);
   font-weight: 600;
   text-align: left;
   cursor: pointer;
@@ -766,7 +774,7 @@ button {
 .lang-switch .segment {
   padding: 4px 10px;
   border-radius: 999px;
-  font-size: 13px;
+  font-size: var(--text-sm);
 }
 
 .icon-button {
@@ -779,7 +787,7 @@ button {
   border-radius: 999px;
   background: var(--surface);
   cursor: pointer;
-  font-size: 16px;
+  font-size: var(--text-lg);
   line-height: 1;
   flex: none;
 }
@@ -812,7 +820,7 @@ button {
 /* 控制列最前面的主題名稱（2026-11-03 從頂列的分類按鈕搬來）；純地圖寫頁面標題 */
 .page-title {
   margin: 0 4px 0 0;
-  font-size: 18px;
+  font-size: var(--text-xl);
   font-weight: 700;
   white-space: nowrap;
 }
@@ -849,7 +857,7 @@ button {
   background: none;
   color: var(--ink-secondary);
   font: inherit;
-  font-size: 13px;
+  font-size: var(--text-sm);
   text-align: left;
   cursor: pointer;
 }
@@ -887,17 +895,18 @@ button {
   background: var(--surface);
   box-shadow: 0 8px 24px rgba(0, 0, 0, 0.18);
   color: var(--ink);
-  font-size: 14px;
+  font-size: var(--text-md);
   line-height: 1.65;
 }
 
+/* 分析檢視（src/analysis/）裡的下拉選單；控制列的指標、子項目是 OptionPicker.tsx */
 .select-field {
   display: inline-flex;
   align-items: center;
   gap: 8px;
   min-width: 0;
   max-width: 100%;
-  font-size: 13px;
+  font-size: var(--text-sm);
   color: var(--ink-secondary);
 }
 
@@ -914,7 +923,7 @@ button {
   background: var(--surface);
   color: var(--ink);
   font: inherit;
-  font-size: 14px;
+  font-size: var(--text-md);
   font-weight: 600;
   cursor: pointer;
 }
@@ -1016,7 +1025,7 @@ button {
   overflow: hidden;
   text-overflow: ellipsis;
   white-space: nowrap;
-  font-size: 12px;
+  font-size: var(--text-xs);
   color: var(--ink-muted);
 }
 
@@ -1024,7 +1033,7 @@ button {
   grid-column: 2;
   grid-row: 1 / span 2;
   align-self: center;
-  font-size: 13px;
+  font-size: var(--text-sm);
   font-weight: 600;
   font-variant-numeric: tabular-nums;
   text-align: right;
@@ -1040,7 +1049,7 @@ button {
 .search-results li.result-heading {
   display: block;
   padding: 8px 8px 2px;
-  font-size: 11px;
+  font-size: var(--text-xs);
   font-weight: 600;
   color: var(--ink-muted);
   cursor: default;
@@ -1056,14 +1065,14 @@ button {
   border-radius: 4px;
   background: var(--grid);
   color: var(--ink-secondary);
-  font-size: 11px;
+  font-size: var(--text-xs);
   font-weight: 500;
 }
 
 .search-empty {
   margin: 0;
   padding: 8px;
-  font-size: 13px;
+  font-size: var(--text-sm);
   color: var(--ink-muted);
 }
 
@@ -1114,12 +1123,12 @@ button {
   background: var(--surface);
   border: 1px solid var(--border);
   box-shadow: 0 6px 20px rgba(0, 0, 0, 0.16);
-  font-size: 13px;
+  font-size: var(--text-sm);
 }
 
 .layout-popover h2 {
   margin: 0 0 4px;
-  font-size: 14px;
+  font-size: var(--text-md);
 }
 
 .layout-check {
@@ -1132,7 +1141,7 @@ button {
 
 .layout-note {
   margin: 4px 0 0;
-  font-size: 11px;
+  font-size: var(--text-xs);
   line-height: 1.5;
   color: var(--ink-muted);
 }
@@ -1175,7 +1184,7 @@ button {
   background: var(--surface);
   border: 1px solid var(--border);
   box-shadow: 0 6px 20px rgba(0, 0, 0, 0.16);
-  font-size: 13px;
+  font-size: var(--text-sm);
 }
 
 .saved-form {
@@ -1262,7 +1271,7 @@ button {
   border-radius: 50%;
   background: none;
   color: var(--ink-muted);
-  font-size: 16px;
+  font-size: var(--text-lg);
   cursor: pointer;
 }
 
@@ -1275,7 +1284,7 @@ button {
 .saved-note {
   margin: 0;
   color: var(--ink-muted);
-  font-size: 12px;
+  font-size: var(--text-xs);
   line-height: 1.5;
 }
 
@@ -1298,7 +1307,7 @@ button {
 
 .help-popover h2 {
   margin: 0 0 10px;
-  font-size: 14px;
+  font-size: var(--text-md);
 }
 
 .help-popover dl {
@@ -1312,7 +1321,7 @@ button {
   grid-template-columns: 80px 1fr;
   align-items: center;
   gap: 8px;
-  font-size: 13px;
+  font-size: var(--text-sm);
 }
 
 .help-popover dt {
@@ -1334,13 +1343,13 @@ kbd {
   border-radius: 4px;
   background: var(--page);
   font: inherit;
-  font-size: 12px;
+  font-size: var(--text-xs);
   text-align: center;
 }
 
 .help-note {
   margin: 10px 0 0;
-  font-size: 11px;
+  font-size: var(--text-xs);
   color: var(--ink-muted);
 }
 
@@ -1391,7 +1400,7 @@ kbd {
   padding: 8px 10px;
   border-radius: 6px;
   text-align: left;
-  font-size: 14px;
+  font-size: var(--text-md);
   white-space: nowrap;
   cursor: pointer;
 }
@@ -1417,7 +1426,7 @@ kbd {
   border-radius: 999px;
   background: var(--ink);
   color: var(--page);
-  font-size: 12px;
+  font-size: var(--text-xs);
   white-space: nowrap;
   pointer-events: none;
 }
@@ -1524,7 +1533,7 @@ kbd {
   background: none;
   color: var(--ink-secondary);
   font: inherit;
-  font-size: 13px;
+  font-size: var(--text-sm);
   cursor: pointer;
 }
 
@@ -1547,7 +1556,7 @@ kbd {
 
 .list-side-head h2 {
   margin: 0;
-  font-size: 15px;
+  font-size: var(--text-lg);
 }
 
 /* 不分國家的資料（panels/WorldSide.tsx，2026-11-03）：清單側欄的外框，裡面是主題的側欄區塊（panel-section） */
@@ -1571,7 +1580,7 @@ kbd {
 .list-side-count {
   flex: 1;
   color: var(--ink-muted);
-  font-size: 12px;
+  font-size: var(--text-xs);
 }
 
 .list-side-close {
@@ -1594,7 +1603,7 @@ kbd {
   background: none;
   color: var(--ink-secondary);
   font: inherit;
-  font-size: 12px;
+  font-size: var(--text-xs);
   cursor: pointer;
 }
 
@@ -1616,14 +1625,14 @@ kbd {
   background: var(--surface, transparent);
   color: var(--ink);
   font: inherit;
-  font-size: 13px;
+  font-size: var(--text-sm);
 }
 
 /* 附近的清單的說明（城4）、「隨機看一個」（城7） */
 .list-side-hint {
   margin: 6px 12px 2px 14px;
   color: var(--ink-muted);
-  font-size: 12px;
+  font-size: var(--text-xs);
   line-height: 1.4;
 }
 
@@ -1640,7 +1649,7 @@ kbd {
   background: var(--surface, transparent);
   color: var(--accent-text);
   font: inherit;
-  font-size: 13px;
+  font-size: var(--text-sm);
   font-weight: 600;
   cursor: pointer;
 }
@@ -1660,7 +1669,7 @@ kbd {
   background: none;
   color: var(--accent);
   font: inherit;
-  font-size: 12px;
+  font-size: var(--text-xs);
   cursor: pointer;
   white-space: nowrap;
 }
@@ -1716,13 +1725,13 @@ kbd {
 }
 
 .list-row-title {
-  font-size: 13px;
+  font-size: var(--text-sm);
   font-weight: 600;
 }
 
 .list-row-line {
   color: var(--ink-muted);
-  font-size: 12px;
+  font-size: var(--text-xs);
 }
 
 /* 新生兒篩檢的側欄（NewbornScreeningPanel.tsx）：疾病名稱在左、篩檢狀態在右；沒有篩的淡，涵蓋過半的粗體（不只靠顏色） */
@@ -1738,12 +1747,12 @@ kbd {
   gap: 8px;
   padding: 3px 0;
   border-bottom: 1px solid var(--grid);
-  font-size: 12px;
+  font-size: var(--text-xs);
 }
 
 .screening-code {
   color: var(--ink-muted);
-  font-size: 11px;
+  font-size: var(--text-xs);
 }
 
 .screening-level {
@@ -1785,7 +1794,7 @@ kbd {
   display: flex;
   justify-content: space-between;
   color: var(--ink-muted);
-  font-size: 10px;
+  font-size: var(--text-xs);
   line-height: 1;
 }
 
@@ -1797,7 +1806,7 @@ kbd {
   padding: 8px 14px 4px 17px;
   background: var(--surface);
   color: var(--ink-secondary);
-  font-size: 12px;
+  font-size: var(--text-xs);
   font-weight: 600;
 }
 
@@ -1807,7 +1816,7 @@ kbd {
   margin-top: -4px;
   padding: 0 14px 7px 17px;
   overflow: hidden;
-  font-size: 12px;
+  font-size: var(--text-xs);
   text-overflow: ellipsis;
   white-space: nowrap;
 }
@@ -1818,7 +1827,7 @@ kbd {
   border-radius: 999px;
   background: var(--accent);
   color: var(--accent-ink);
-  font-size: 11px;
+  font-size: var(--text-xs);
   font-weight: 600;
 }
 
@@ -1922,21 +1931,21 @@ kbd {
 
 .status-title {
   margin: 6px 0 0;
-  font-size: 14px;
+  font-size: var(--text-md);
   font-weight: 600;
   color: var(--ink);
 }
 
 .status-card:not(.is-overlay) .status-title {
   margin-top: 7px;
-  font-size: 13px;
+  font-size: var(--text-sm);
   font-weight: 500;
   color: var(--ink-secondary);
 }
 
 .status-detail {
   margin: 4px 0 0;
-  font-size: 12px;
+  font-size: var(--text-xs);
   line-height: 1.5;
   color: var(--ink-secondary);
   overflow-wrap: anywhere;
@@ -1950,7 +1959,7 @@ kbd {
   background: var(--page);
   color: var(--ink);
   font: inherit;
-  font-size: 13px;
+  font-size: var(--text-sm);
   font-weight: 600;
   cursor: pointer;
 }
@@ -1980,13 +1989,13 @@ kbd {
 
 /* 3D 是文字，跟圖示一樣粗細 */
 .map-zoom .map-text-button {
-  font-size: 12px;
+  font-size: var(--text-xs);
   font-weight: 600;
 }
 
 /* MapLibre 的版權標示放在右下角，避開左下角的圖例 */
 .maplibregl-ctrl-bottom-right .maplibregl-ctrl-attrib {
-  font-size: 11px;
+  font-size: var(--text-xs);
 }
 
 /* 出處（ⓘ）的顏色跟著網站的深淺色模式（2026-11-01，使用者要求；原本是 MapLibre 固定的白底黑色圖示）：
@@ -2057,7 +2066,7 @@ kbd {
   background: none;
   color: var(--ink);
   cursor: pointer;
-  font-size: 16px;
+  font-size: var(--text-lg);
   transition: background-color var(--motion-fast) var(--ease-out);
 }
 
@@ -2126,7 +2135,7 @@ kbd {
 
 .basemap-list-title {
   padding: 4px 8px 6px;
-  font-size: 12px;
+  font-size: var(--text-xs);
   font-weight: 600;
   color: var(--ink-secondary);
 }
@@ -2140,7 +2149,7 @@ kbd {
   border-radius: 6px;
   background: none;
   text-align: left;
-  font-size: 13px;
+  font-size: var(--text-sm);
   white-space: nowrap;
   cursor: pointer;
 }
@@ -2208,7 +2217,7 @@ kbd {
 .personal-routes-count {
   margin: 0;
   padding: 0 8px 6px;
-  font-size: 12px;
+  font-size: var(--text-xs);
   line-height: 1.4;
   color: var(--ink-secondary);
   white-space: normal;
@@ -2240,10 +2249,24 @@ kbd {
   color: var(--accent-text);
 }
 
-/* 「更多」：開關類的項目左邊留一格打勾；3D 時不能框選，原因寫在下面 */
+/* 「更多」：左邊圖示、中間文字、右邊打勾（開關類）；3D 時不能框選，原因寫在下面 */
+.more-item {
+  gap: 10px;
+}
+
+.more-icon {
+  display: grid;
+  flex: none;
+  color: var(--ink-secondary);
+}
+
+.more-text {
+  flex: 1;
+}
+
 .more-check {
   flex: none;
-  width: 12px;
+  width: 14px;
   color: var(--accent-text);
   font-weight: 700;
 }
@@ -2260,7 +2283,7 @@ kbd {
 .more-note {
   display: block;
   max-width: 200px;
-  font-size: 11px;
+  font-size: var(--text-xs);
   white-space: normal;
 }
 
@@ -2344,7 +2367,7 @@ kbd {
   pointer-events: auto;
   display: grid;
   gap: 3px;
-  font-size: 12px;
+  font-size: var(--text-xs);
 }
 
 .map-layers .legend-title {
@@ -2388,7 +2411,7 @@ kbd {
   background: var(--surface);
   color: var(--ink);
   font: inherit;
-  font-size: 11px;
+  font-size: var(--text-xs);
   cursor: pointer;
 }
 
@@ -2423,7 +2446,7 @@ kbd {
 .map-layer-rows.is-two-columns {
   grid-template-columns: repeat(2, minmax(0, 1fr));
   column-gap: 10px;
-  font-size: 11px;
+  font-size: var(--text-xs);
 }
 
 .map-layer-rows.is-two-columns > * {
@@ -2490,7 +2513,7 @@ kbd {
 }
 
 .map-layer-option {
-  font-size: 11px;
+  font-size: var(--text-xs);
   color: var(--ink-secondary);
 }
 
@@ -2501,14 +2524,14 @@ kbd {
   background: none;
   color: var(--accent-text);
   font: inherit;
-  font-size: 11px;
+  font-size: var(--text-xs);
   cursor: pointer;
 }
 
 .map-layer-detail.is-sizes .map-layer-rows > span {
   flex-direction: column;
   gap: 1px;
-  font-size: 11px;
+  font-size: var(--text-xs);
 }
 
 /* 類別網格（氣候分區）的圖例：一組一列小色塊加短名稱（Af、Cfa…），滑過看全名 */
@@ -2519,7 +2542,7 @@ kbd {
 
 .map-layer-detail.is-chips .map-layer-rows > span {
   gap: 3px;
-  font-size: 11px;
+  font-size: var(--text-xs);
 }
 
 .map-layer-detail.is-chips .map-layer-rows svg {
@@ -2551,7 +2574,7 @@ kbd {
   background: color-mix(in srgb, var(--surface) 82%, transparent);
   box-shadow: 0 1px 3px rgba(0, 0, 0, 0.12);
   color: var(--ink);
-  font-size: 44px;
+  font-size: var(--text-hero);
   font-weight: 700;
   font-variant-numeric: tabular-nums;
   line-height: 1.15;
@@ -2568,7 +2591,7 @@ kbd {
 /* 版面關掉了時間軸：年份一直留在地圖上，小一號（播放時照樣是大的） */
 .map-year.is-pinned {
   padding: 0 10px 2px;
-  font-size: 22px;
+  font-size: var(--text-xl);
 }
 
 .map-year.is-center {
@@ -2577,7 +2600,7 @@ kbd {
 }
 
 .map-year-tag {
-  font-size: 13px;
+  font-size: var(--text-sm);
   font-weight: 500;
   color: var(--ink-secondary);
 }
@@ -2587,11 +2610,11 @@ kbd {
     top: 8px;
     left: 8px;
     padding: 0 10px 2px;
-    font-size: 30px;
+    font-size: var(--text-2xl);
   }
 
   .map-year.is-pinned {
-    font-size: 18px;
+    font-size: var(--text-xl);
   }
 }
 
@@ -2612,7 +2635,7 @@ kbd {
   border-radius: 999px;
   background: var(--ink);
   color: var(--page);
-  font-size: 12px;
+  font-size: var(--text-xs);
   pointer-events: none;
   white-space: nowrap;
 }
@@ -2682,13 +2705,13 @@ kbd {
   gap: 1px;
   flex: 1 1 16rem;
   min-width: 0;
-  font-size: 12px;
+  font-size: var(--text-xs);
   color: var(--ink-secondary);
   font-variant-numeric: tabular-nums;
 }
 
 .route-profile-title strong {
-  font-size: 13px;
+  font-size: var(--text-sm);
   color: var(--ink);
   overflow: hidden;
   text-overflow: ellipsis;
@@ -2711,7 +2734,7 @@ kbd {
   border-radius: 6px;
   background: none;
   color: var(--ink-secondary);
-  font-size: 18px;
+  font-size: var(--text-xl);
   line-height: 1;
   cursor: pointer;
 }
@@ -2763,14 +2786,14 @@ kbd {
 .route-profile-source {
   margin: 0;
   padding: 4px 0;
-  font-size: 11px;
+  font-size: var(--text-xs);
   color: var(--ink-muted);
 }
 
 .route-profile-status {
   padding: 40px 0;
   text-align: center;
-  font-size: 12px;
+  font-size: var(--text-xs);
 }
 
 @media (max-width: 768px) {
@@ -2800,20 +2823,20 @@ kbd {
 }
 
 .box-result-title {
-  font-size: 12px;
+  font-size: var(--text-xs);
   color: var(--ink-secondary);
 }
 
 .box-result-value {
   margin: 2px 0 0;
-  font-size: 24px;
+  font-size: var(--text-2xl);
   font-weight: 650;
 }
 
 .box-result-meta,
 .box-result-empty {
   margin: 2px 0 8px;
-  font-size: 12px;
+  font-size: var(--text-xs);
   color: var(--ink-secondary);
 }
 
@@ -2821,7 +2844,7 @@ kbd {
   margin: 0;
   padding: 0;
   list-style: none;
-  font-size: 12px;
+  font-size: var(--text-xs);
 }
 
 .box-result-list li {
@@ -2841,12 +2864,12 @@ kbd {
 .box-result-list .share {
   grid-column: 1 / -1;
   color: var(--ink-muted);
-  font-size: 11px;
+  font-size: var(--text-xs);
 }
 
 .box-result-note {
   margin: 8px 0 0;
-  font-size: 11px;
+  font-size: var(--text-xs);
   line-height: 1.5;
   color: var(--ink-muted);
 }
@@ -2854,7 +2877,7 @@ kbd {
 .icon-button.small {
   width: 24px;
   height: 24px;
-  font-size: 14px;
+  font-size: var(--text-md);
 }
 
 .map-tooltip {
@@ -2931,7 +2954,7 @@ kbd {
 .map-place-coords {
   margin-top: 2px;
   color: var(--ink-secondary);
-  font-size: 12px;
+  font-size: var(--text-xs);
   font-variant-numeric: tabular-nums;
   user-select: text;
 }
@@ -2943,7 +2966,7 @@ kbd {
   border: 1px solid var(--border);
   border-radius: 999px;
   color: var(--accent-text);
-  font-size: 13px;
+  font-size: var(--text-sm);
   font-weight: 600;
   text-decoration: none;
 }
@@ -2954,7 +2977,7 @@ kbd {
 
 .tt-value {
   font-weight: 650;
-  font-size: 15px;
+  font-size: var(--text-lg);
 }
 
 /* tooltip 的照片（2026-11-06，城2；map/TooltipPhoto.tsx）：固定 16:9 的框，照片到之前留著灰底，tooltip 不會跳 */
@@ -2977,7 +3000,7 @@ kbd {
 .tt-photo figcaption {
   margin-top: 3px;
   color: var(--ink-muted);
-  font-size: 11px;
+  font-size: var(--text-xs);
   line-height: 1.3;
   overflow-wrap: anywhere;
 }
@@ -2987,7 +3010,7 @@ kbd {
   justify-self: start;
   margin-top: 4px;
   color: var(--accent-text);
-  font-size: 13px;
+  font-size: var(--text-sm);
   font-weight: 600;
 }
 
@@ -2998,13 +3021,13 @@ kbd {
 .tt-label {
   margin-top: 2px;
   color: var(--ink-secondary);
-  font-size: 12px;
+  font-size: var(--text-xs);
 }
 
 /* tooltip 的名次（跟側欄的數值卡片一樣）與歷年小折線（Sparkline.tsx） */
 .tt-rank {
   margin-left: 8px;
-  font-size: 12px;
+  font-size: var(--text-xs);
   font-weight: 400;
   color: var(--ink-secondary);
   font-variant-numeric: tabular-nums;
@@ -3041,7 +3064,7 @@ kbd {
   display: flex;
   justify-content: space-between;
   width: 132px;
-  font-size: 10px;
+  font-size: var(--text-xs);
   color: var(--ink-muted);
   font-variant-numeric: tabular-nums;
 }
@@ -3089,7 +3112,7 @@ kbd {
   margin: 0 0 6px;
   padding: 0;
   list-style: none;
-  font-size: 12px;
+  font-size: var(--text-xs);
   color: var(--ink-secondary);
 }
 
@@ -3119,7 +3142,7 @@ kbd {
 }
 
 .chart-tick {
-  font-size: 11px;
+  font-size: var(--text-xs);
   fill: var(--ink-muted);
   font-variant-numeric: tabular-nums;
 }
@@ -3180,7 +3203,7 @@ kbd {
 }
 
 .chart-event-label {
-  font-size: 10px;
+  font-size: var(--text-xs);
   fill: var(--ink-secondary);
   paint-order: stroke;
   stroke: var(--surface);
@@ -3189,7 +3212,7 @@ kbd {
 }
 
 .chart-end-label {
-  font-size: 11px;
+  font-size: var(--text-xs);
   fill: var(--ink-secondary);
 }
 
@@ -3205,7 +3228,7 @@ kbd {
   background: var(--surface);
   border: 1px solid var(--border);
   box-shadow: 0 2px 8px rgba(0, 0, 0, 0.12);
-  font-size: 12px;
+  font-size: var(--text-xs);
   pointer-events: none;
 }
 
@@ -3272,7 +3295,7 @@ kbd {
   background: var(--surface);
   color: var(--ink-secondary);
   font: inherit;
-  font-size: 12px;
+  font-size: var(--text-xs);
   cursor: pointer;
 }
 
@@ -3299,7 +3322,7 @@ kbd {
 
 .extremes-title {
   margin-bottom: 3px;
-  font-size: 12px;
+  font-size: var(--text-xs);
   font-weight: 600;
 }
 
@@ -3319,7 +3342,7 @@ kbd {
   background: none;
   color: var(--ink);
   font: inherit;
-  font-size: 11.5px;
+  font-size: var(--text-xs);
   text-align: left;
   cursor: pointer;
 }
@@ -3363,7 +3386,7 @@ kbd {
   background: none;
   color: var(--accent-text);
   font: inherit;
-  font-size: 11px;
+  font-size: var(--text-xs);
   font-weight: 600;
   cursor: pointer;
   pointer-events: auto;
@@ -3400,7 +3423,7 @@ kbd {
   background: none;
   color: var(--ink);
   font: inherit;
-  font-size: 12px;
+  font-size: var(--text-xs);
   text-align: left;
   cursor: pointer;
 }
@@ -3434,13 +3457,13 @@ kbd {
 .palette-note {
   margin: 4px 8px 4px;
   max-width: 240px;
-  font-size: 11px;
+  font-size: var(--text-xs);
   line-height: 1.45;
   color: var(--ink-muted);
 }
 
 .legend-title {
-  font-size: 12px;
+  font-size: var(--text-xs);
   font-weight: 600;
   margin-bottom: 6px;
 }
@@ -3528,7 +3551,7 @@ kbd {
 
 .legend-note {
   margin: -2px 0 6px;
-  font-size: 11px;
+  font-size: var(--text-xs);
   color: var(--ink-secondary);
 }
 
@@ -3550,7 +3573,7 @@ kbd {
   position: absolute;
   top: 14px;
   transform: translateX(-50%);
-  font-size: 11px;
+  font-size: var(--text-xs);
   color: var(--ink-secondary);
   font-variant-numeric: tabular-nums;
   white-space: nowrap;
@@ -3577,7 +3600,7 @@ kbd {
   display: grid;
   justify-items: center;
   row-gap: 3px;
-  font-size: 11px;
+  font-size: var(--text-xs);
   color: var(--ink-secondary);
   white-space: nowrap;
 }
@@ -3595,7 +3618,7 @@ kbd {
   align-items: center;
   gap: 6px;
   margin-top: 4px;
-  font-size: 11px;
+  font-size: var(--text-xs);
   color: var(--ink-secondary);
 }
 
@@ -3627,7 +3650,7 @@ kbd {
   background: none;
   color: var(--ink);
   font: inherit;
-  font-size: 11px;
+  font-size: var(--text-xs);
   text-align: left;
   cursor: pointer;
 }
@@ -3683,7 +3706,7 @@ kbd {
   background: var(--surface);
   color: var(--ink);
   box-shadow: 0 1px 4px rgba(0, 0, 0, 0.2);
-  font-size: 12px;
+  font-size: var(--text-xs);
   line-height: 1.35;
   white-space: pre;
   pointer-events: none;
@@ -3840,7 +3863,7 @@ kbd {
 
 .panel-header h2 {
   margin: 0;
-  font-size: 22px;
+  font-size: var(--text-xl);
 }
 
 .year-tag {
@@ -3848,7 +3871,7 @@ kbd {
   margin-left: 6px;
   padding: 1px 6px;
   border-radius: 4px;
-  font-size: 11px;
+  font-size: var(--text-xs);
   font-weight: 500;
   background: var(--grid);
   color: var(--ink-secondary);
@@ -3896,12 +3919,12 @@ kbd {
   align-items: center;
   gap: 6px;
   margin-top: 12px;
-  font-size: 12px;
+  font-size: var(--text-xs);
 }
 
 .note {
   margin: 6px 0 0;
-  font-size: 12px;
+  font-size: var(--text-xs);
   color: var(--ink-muted);
 }
 
@@ -3919,7 +3942,7 @@ kbd {
 
 .panel-section h3 {
   margin: 0 0 6px;
-  font-size: 14px;
+  font-size: var(--text-md);
 }
 
 .panel-section h3:not(:first-child) {
@@ -3928,7 +3951,7 @@ kbd {
 
 .panel-section h4 {
   margin: 14px 0 6px;
-  font-size: 13px;
+  font-size: var(--text-sm);
   font-weight: 600;
 }
 
@@ -3964,7 +3987,7 @@ kbd {
   margin: 0;
   padding: 0;
   list-style: none;
-  font-size: 12px;
+  font-size: var(--text-xs);
 }
 
 .bar-list li {
@@ -4045,13 +4068,13 @@ kbd {
   inset: 0;
   overflow: auto;
   padding: 12px 16px 16px;
-  font-size: 13px;
+  font-size: var(--text-sm);
 }
 
 .ranking table {
   width: 100%;
   border-collapse: collapse;
-  font-size: 13px;
+  font-size: var(--text-sm);
 }
 
 .ranking caption {
@@ -4123,7 +4146,7 @@ kbd {
   background: var(--accent);
   color: var(--accent-ink);
   cursor: pointer;
-  font-size: 12px;
+  font-size: var(--text-xs);
 }
 
 .time-track {
@@ -4163,7 +4186,7 @@ kbd {
   border-radius: 999px;
   background: var(--surface);
   color: var(--ink-secondary);
-  font-size: 12px;
+  font-size: var(--text-xs);
   font-variant-numeric: tabular-nums;
   cursor: pointer;
 }
@@ -4186,7 +4209,7 @@ kbd {
   background: var(--surface);
   border: 1px solid var(--border);
   box-shadow: 0 6px 20px rgba(0, 0, 0, 0.16);
-  font-size: 13px;
+  font-size: var(--text-sm);
 }
 
 .playback-row {
@@ -4209,7 +4232,7 @@ kbd {
 
 .playback-speeds .segment {
   padding: 3px 9px;
-  font-size: 12px;
+  font-size: var(--text-xs);
 }
 
 .playback-check {
@@ -4238,7 +4261,7 @@ kbd {
   border: 0;
   background: none;
   color: var(--accent-text);
-  font-size: 12px;
+  font-size: var(--text-xs);
   cursor: pointer;
 }
 
@@ -4337,7 +4360,7 @@ kbd {
 .time-ticks span {
   position: absolute;
   top: 26px;
-  font-size: 11px;
+  font-size: var(--text-xs);
   color: var(--ink-muted);
   transform: translateX(-50%);
   white-space: nowrap;
@@ -4357,12 +4380,12 @@ kbd {
 }
 
 .time-single-note {
-  font-size: 12px;
+  font-size: var(--text-xs);
   color: var(--ink-muted);
 }
 
 .time-year {
-  font-size: 22px;
+  font-size: var(--text-xl);
   font-weight: 650;
   /* 數字等寬：換年份時寬度不變 */
   font-variant-numeric: tabular-nums;
@@ -4376,7 +4399,7 @@ kbd {
 /* 年份不是「那一年的資料」時（指標的 timeAxis，例如「出生年」），寫在年份上面 */
 .time-axis {
   display: block;
-  font-size: 11px;
+  font-size: var(--text-xs);
   font-weight: 500;
   line-height: 1.2;
   color: var(--ink-muted);
@@ -4384,7 +4407,7 @@ kbd {
 
 /* 播放時地圖上的日期時間（時刻主題）比年份長，字小一點 */
 .map-year.is-moment {
-  font-size: 34px;
+  font-size: var(--text-2xl);
 }
 
 /* tooltip 裡主題自己加的第二行起，不再畫分隔線 */
@@ -4400,7 +4423,7 @@ kbd {
   gap: 4px;
   padding: 8px 0 max(12px, env(safe-area-inset-bottom));
   border-top: 1px solid var(--grid);
-  font-size: 12px;
+  font-size: var(--text-xs);
   line-height: 1.55;
   color: var(--ink-muted);
 }
@@ -4439,14 +4462,14 @@ kbd {
   overflow: hidden;
   text-overflow: ellipsis;
   white-space: nowrap;
-  font-size: 16px;
+  font-size: var(--text-lg);
   font-weight: 650;
 }
 
 .embed-open {
   flex: none;
   color: var(--accent-text);
-  font-size: 13px;
+  font-size: var(--text-sm);
   font-weight: 600;
   text-decoration: none;
 }
@@ -4561,7 +4584,7 @@ kbd {
   }
 
   .brand {
-    font-size: 16px;
+    font-size: var(--text-lg);
   }
 
   .controls-right {
@@ -4586,11 +4609,11 @@ kbd {
   .time-year,
   .time-year.has-tags {
     min-width: 0;
-    font-size: 18px;
+    font-size: var(--text-xl);
   }
 
   .map-year.is-moment {
-    font-size: 24px;
+    font-size: var(--text-2xl);
   }
 
   .map-legend {
@@ -4615,7 +4638,7 @@ kbd {
   /* 字小於 16px 的輸入框，iOS 點下去會自動放大整頁 */
   .select-field select,
   .search {
-    font-size: 16px;
+    font-size: var(--text-lg);
   }
 
   /* 分享只留圖示，搜尋框才夠寬（跟「地圖／排名表」排在同一行） */
@@ -4659,16 +4682,6 @@ kbd {
 
   .controls-right .share {
     margin-left: 0;
-  }
-
-  /* 「指標」兩個字：下拉選單上就是指標名稱 */
-  .select-field.is-indicator > span {
-    position: absolute;
-    width: 1px;
-    height: 1px;
-    overflow: hidden;
-    clip-path: inset(50%);
-    white-space: nowrap;
   }
 
   .search-unfold {
@@ -4884,7 +4897,7 @@ kbd {
   border-radius: 999px;
   background: var(--surface);
   color: var(--ink-secondary);
-  font-size: 13px;
+  font-size: var(--text-sm);
   cursor: pointer;
 }
 
@@ -4903,17 +4916,17 @@ kbd {
 
 .about-main h1 {
   margin: 8px 0 16px;
-  font-size: 28px;
+  font-size: var(--text-2xl);
 }
 
 .about-main h2 {
   margin: 36px 0 8px;
-  font-size: 20px;
+  font-size: var(--text-xl);
 }
 
 .about-main h3 {
   margin: 20px 0 6px;
-  font-size: 16px;
+  font-size: var(--text-lg);
 }
 
 .about-main p,
@@ -4931,7 +4944,7 @@ kbd {
 
 .about-note,
 .about-count {
-  font-size: 13px;
+  font-size: var(--text-sm);
   color: var(--ink-muted);
 }
 
@@ -4970,7 +4983,7 @@ kbd {
 }
 
 .about-meta {
-  font-size: 13px;
+  font-size: var(--text-sm);
   color: var(--ink-muted);
 }
 
@@ -4978,7 +4991,7 @@ kbd {
   display: flex;
   flex-wrap: wrap;
   gap: 4px 16px;
-  font-size: 14px;
+  font-size: var(--text-md);
 }
 
 .about-main section {
@@ -4998,7 +5011,7 @@ kbd {
   border: 1px solid var(--border);
   background: var(--surface);
   box-shadow: 0 1px 3px rgba(0, 0, 0, 0.12);
-  font-size: 13px;
+  font-size: var(--text-sm);
 }
 
 .div-path ol {
@@ -5067,7 +5080,7 @@ kbd {
   padding: 8px 14px 10px;
   border-top: 1px solid var(--border);
   color: var(--ink-muted);
-  font-size: 11.5px;
+  font-size: var(--text-xs);
   line-height: 1.5;
 }
 
@@ -5137,6 +5150,6 @@ kbd {
 
 .mine-id {
   font-family: ui-monospace, SFMono-Regular, Consolas, monospace;
-  font-size: 12px;
+  font-size: var(--text-xs);
   color: var(--ink-muted);
 }

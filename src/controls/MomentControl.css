@@ -19,7 +19,7 @@
 
 .moment-mode .segment {
   padding: 4px 9px;
-  font-size: 13px;
+  font-size: var(--text-sm);
 }
 
 .moment-ticks .moment-season {
@@ -43,7 +43,7 @@
   background: var(--grid);
   color: var(--ink);
   font: inherit;
-  font-size: 13px;
+  font-size: var(--text-sm);
   font-weight: 600;
   cursor: pointer;
   white-space: nowrap;
@@ -81,18 +81,18 @@
 }
 
 .moment-day {
-  font-size: 15px;
+  font-size: var(--text-lg);
   font-weight: 600;
 }
 
 .moment-clock {
-  font-size: 20px;
+  font-size: var(--text-xl);
   font-weight: 650;
 }
 
 .moment-zone {
   grid-column: 1 / -1;
-  font-size: 11px;
+  font-size: var(--text-xs);
   color: var(--ink-muted);
 }
 
@@ -116,7 +116,7 @@
   background: var(--surface);
   color: var(--ink-secondary);
   font: inherit;
-  font-size: 13px;
+  font-size: var(--text-sm);
   cursor: pointer;
   white-space: nowrap;
 }
@@ -159,11 +159,11 @@
   }
 
   .moment-day {
-    font-size: 13px;
+    font-size: var(--text-sm);
   }
 
   .moment-clock {
-    font-size: 16px;
+    font-size: var(--text-lg);
   }
 
   .moment-now {
@@ -171,7 +171,7 @@
   }
 
   .moment-ticks span.moment-season {
-    font-size: 10px;
+    font-size: var(--text-xs);
   }
 }
 @media (max-width: 520px) {
