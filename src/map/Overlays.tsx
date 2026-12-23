@@ -7,7 +7,7 @@ import { fixed } from '../lib/format';
 import type { PointsOverlay } from '../topics/types';
 import { setClassGridOnly } from './classGridHighlight';
 import { LIGHTS_LOOK, MOON_COLOR, MOON_LOOK, NIGHT_LOOK, nightAlphas, SUN_COLOR } from './nightLook';
-import { MAP_TOKENS, type Tokens } from '../theme/tokens';
+import { DEEP_BLUE, MAP_TOKENS, type Tokens } from '../theme/tokens';
 import { DEFAULT_LAYERS as LAYER_DEFAULTS, type LayerVisibility, type OverlayLayer } from './overlayData';
 
 // 資料的部分在 overlayData.ts（首頁的程式與側欄只要它）；地圖這邊照舊從這裡 import
@@ -114,7 +114,7 @@ const NIGHT_BASE = { light: '#ece6d6', dark: '#33435a' };
 /** 類別網格預設的不透明度（ClassGridOverlayDef.opacity） */
 export const CLASS_GRID_OPACITY = 0.85;
 /** 疊在海上的面的色塊底下墊的顏色：彩色地形、深藍底圖的海 */
-const SEA_BASE = { light: '#9ebdff', dark: '#38435c' };
+const SEA_BASE = { light: '#9ebdff', dark: DEEP_BLUE.sea };
 
 /** 一般疊加圖層的圖例：開關那一列的符號，加上打開時下面的分級說明（顏色分級、大小） */
 export interface OverlayKey {

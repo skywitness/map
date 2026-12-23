@@ -1283,6 +1283,8 @@ export interface TopicDefinition {
   };
   /** 顯示在頁尾的資料說明 */
   note?: Text;
+  /** note 開頭是授權要求一定要顯示的聲明：地圖下方的資料來源預設打開，不收成一行 */
+  noteRequired?: boolean;
   /** 疊加圖層（鐵路、機場、地震、火山、板塊邊界…），使用者可以在地圖上開關 */
   overlays?: OverlayDef[];
   /** 純地圖頁：不載入任何統計資料，不顯示指標、時間軸與資料側欄 */

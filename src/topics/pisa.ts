@@ -93,6 +93,7 @@ export const pisa: TopicDefinition = {
       license: { zh: '只引用臺灣的名次（事實）', en: "Taiwan's ranks only (facts)" },
     },
   ],
+  noteRequired: true,
   // OECD 授權要求的改作聲明放在最前面：頁尾的說明只先露兩行（ClampedText）
   note: {
     zh:

@@ -120,7 +120,6 @@ button {
 }
 
 .app:fullscreen .app-main > .controls,
-.app:fullscreen .app-main > .indicator-desc-row,
 .app:fullscreen > .footer {
   display: none;
 }
@@ -282,15 +281,15 @@ button {
 
   /*
    * 地圖下方的卡片（App.tsx 的 .map-dock，2026-11-01，使用者要求）：時間軸、資料來源與說明（含國界聲明與「關於這個網站」）
-   * 從地圖外面搬進來。在左下角的圖例右邊（--legend-w，下緣對齊），右邊到 ⓘ 左邊那兩顆開關之前（國家側欄在時到側欄左邊）；
+   * 從地圖外面搬進來。在左下角的圖例右邊（--legend-w，下緣對齊），右邊到 ⓘ 之前（國家側欄在時到側欄左邊）；
    * 兩項都關掉時整張不畫。卡片的高度（加 12px 間隔）在 .stage 的 --dock-h，清單、路線剖面往上讓
    */
   .stage.is-map > .map-dock {
     position: absolute;
     z-index: 4;
     left: calc(13px + var(--legend-w, 0px));
-    /* ⓘ（--attrib-w，WorldMap 量的；收起時 24px）左邊是開關（約 52px），再留 12px：展開出處時跟著往左縮 */
-    right: calc(81px + var(--attrib-w, 24px));
+    /* 右邊到 ⓘ（--attrib-w，WorldMap 量的；收起時 24px）左邊 12px：展開出處時跟著往左縮 */
+    right: calc(23px + var(--attrib-w, 24px));
     bottom: 25px;
     display: flex;
     flex-direction: column;
@@ -302,7 +301,7 @@ button {
   }
 
   .stage.is-map.has-panel > .map-dock {
-    right: max(385px, calc(81px + var(--attrib-w, 24px)));
+    right: max(385px, calc(23px + var(--attrib-w, 24px)));
   }
 
   .stage.is-map > .map-dock:not(:has(> :not([hidden]))) {
@@ -323,7 +322,7 @@ button {
     font-size: 12px;
   }
 
-  /* 時間軸、資料來源各一段（app/MapDockToggles.tsx 的 DockPart，2026-11-10）：右上角跟圖例一樣的收起鈕，
+  /* 時間軸、資料來源各一段（app/MapDock.tsx 的 DockPart，2026-11-10）：右上角跟圖例一樣的收起鈕，
      一半在卡片的上緣（第二段是分隔線）外；圓鈕的右緣離卡片的邊 8px，跟圖例一樣 */
   .map-dock-part {
     position: relative;
@@ -351,6 +350,49 @@ button {
   .map-dock-pills > .map-legend-toggle {
     position: static;
     padding: 0 8px;
+  }
+
+  /* 資料來源收成一行（SourcesLine）：來源名稱太長以「…」截掉，右邊是總數與箭頭，整行都能按 */
+  .sources-line {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    width: calc(100% + 16px);
+    margin: 0 -8px 3px;
+    padding: 4px 8px;
+    border: 0;
+    border-radius: 6px;
+    background: none;
+    color: var(--ink-secondary);
+    font: inherit;
+    font-size: 12px;
+    text-align: left;
+    cursor: pointer;
+  }
+
+  .sources-line:hover {
+    background: var(--grid);
+    color: var(--ink);
+  }
+
+  .sources-line > span:first-child,
+  .map-dock-pills .pill-sources {
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+  }
+
+  .sources-line > span:first-child {
+    flex: 1;
+    min-width: 0;
+  }
+
+  .sources-line > :not(:first-child) {
+    flex: none;
+  }
+
+  .map-dock-pills .pill-sources {
+    max-width: min(420px, 40vw);
   }
 
   /* 兩段都收起：跟收起的圖例一樣只剩那幾顆，在卡片原本的左下角（right: auto 才不會擋住地圖） */
@@ -391,45 +433,6 @@ button {
       max-height: max(120px, min(var(--float-h, 65%), calc(100% - 62px - var(--legend-h, 0px) - var(--dock-h, 0px))));
     }
   }
-
-  /* ⓘ 左邊的開關（app/MapDockToggles.tsx）：跟 ⓘ 一樣的小圓鈕、同一列；開著是深色圖示，關掉是淡的 */
-  .stage.is-map > .map-dock-toggles {
-    position: absolute;
-    z-index: 1;
-    /* 在 ⓘ 左邊 4px：展開出處時跟著往左移（2026-11-01，使用者要求；原本被展開的文字蓋住） */
-    right: calc(17px + var(--attrib-w, 24px));
-    bottom: 23px;
-    display: flex;
-    gap: 4px;
-  }
-
-  .map-dock-toggle {
-    display: grid;
-    place-items: center;
-    width: 24px;
-    height: 24px;
-    padding: 0;
-    border: 0;
-    border-radius: 12px;
-    background: var(--surface);
-    color: var(--ink);
-    cursor: pointer;
-  }
-
-  .map-dock-toggle[aria-pressed='false'] {
-    background: color-mix(in srgb, var(--surface) 60%, transparent);
-    color: var(--ink-muted);
-  }
-
-  .map-dock-toggle:hover {
-    background: var(--grid);
-    color: var(--ink);
-  }
-
-  .map-dock-toggle:focus-visible {
-    outline: 2px solid var(--accent);
-    outline-offset: 1px;
-  }
 }
 
 /* ── 頂列 ───────────────────────────── */
@@ -437,7 +440,7 @@ button {
   display: flex;
   align-items: center;
   gap: 20px;
-  padding: 12px 0;
+  padding: 8px 0;
   border-bottom: 1px solid var(--grid);
 }
 
@@ -797,7 +800,7 @@ button {
   align-items: center;
   justify-content: space-between;
   gap: 12px;
-  padding-top: 12px;
+  padding-top: 10px;
 }
 
 .controls-right {
@@ -816,10 +819,76 @@ button {
 
 .controls-left {
   display: flex;
+  flex: 1 1 auto;
   flex-wrap: wrap;
   align-items: center;
   gap: 10px;
   min-width: 0;
+}
+
+/*
+ * 指標說明（app/IndicatorInfo.tsx，2026-12-23）：放在指標右邊的空位、一行，原本自己占一行。放不下時截掉，再窄就只剩圖示；
+ * 按了在下面打開整段。文字用 contain: inline-size，不參與控制列要不要換行的計算
+ */
+.indicator-info {
+  position: relative;
+  display: flex;
+  flex: 1 1 30px;
+  min-width: 30px;
+}
+
+.indicator-info-button {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  width: 100%;
+  min-height: 30px;
+  padding: 0 6px;
+  border: 0;
+  border-radius: var(--radius);
+  background: none;
+  color: var(--ink-secondary);
+  font: inherit;
+  font-size: 13px;
+  text-align: left;
+  cursor: pointer;
+}
+
+.indicator-info-button:hover,
+.indicator-info-button[aria-expanded='true'] {
+  color: var(--ink);
+}
+
+.indicator-info-button > svg {
+  flex: none;
+}
+
+.indicator-info-text {
+  flex: 1;
+  min-width: 0;
+  contain: inline-size;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.indicator-info-popover {
+  position: absolute;
+  top: calc(100% + 6px);
+  left: 0;
+  z-index: 30;
+  width: max-content;
+  max-width: min(520px, calc(100vw - 2 * var(--gutter)));
+  max-height: 50vh;
+  overflow-y: auto;
+  padding: 12px 14px;
+  border: 1px solid var(--border);
+  border-radius: var(--radius);
+  background: var(--surface);
+  box-shadow: 0 8px 24px rgba(0, 0, 0, 0.18);
+  color: var(--ink);
+  font-size: 14px;
+  line-height: 1.65;
 }
 
 .select-field {
@@ -1389,33 +1458,13 @@ kbd {
   text-decoration: underline;
 }
 
-.indicator-desc-row {
-  margin: 8px 0 0;
-  font-size: 13px;
-}
-
-.indicator-desc {
-  color: var(--ink-secondary);
-}
-
-/* 指標說明只有手機截成兩行；頁尾的主題說明都截 */
+/* 頁尾的主題說明都截成兩行 */
 .footer-note:not(.is-expanded) {
   display: -webkit-box;
   -webkit-box-orient: vertical;
   -webkit-line-clamp: 2;
   line-clamp: 2;
   overflow: hidden;
-}
-
-/* 手機：說明只留一行（點「更多」展開），地圖才往上移 */
-@media (max-width: 768px) {
-  .indicator-desc:not(.is-expanded) {
-    display: -webkit-box;
-    -webkit-box-orient: vertical;
-    -webkit-line-clamp: 1;
-    line-clamp: 1;
-    overflow: hidden;
-  }
 }
 
 /* ── 主畫面：地圖 + 側欄 ─────────────── */
@@ -1941,7 +1990,7 @@ kbd {
 }
 
 /* 出處（ⓘ）的顏色跟著網站的深淺色模式（2026-11-01，使用者要求；原本是 MapLibre 固定的白底黑色圖示）：
-   跟左邊的開關（.map-dock-toggle）一樣：圓底是 --surface、滑過換成 --grid，只畫「i」這個字（遮罩），顏色是 --ink
+   圓底是 --surface、滑過換成 --grid，只畫「i」這個字（遮罩），顏色是 --ink
    （深色模式白、淺色模式黑；原本是 --ink 的實心圓、字挖空）。展開後的文字、連結也用網站的顏色 */
 .map .maplibregl-ctrl-attrib.maplibregl-compact {
   background-color: var(--surface);
@@ -2261,7 +2310,7 @@ kbd {
 }
 
 .basemap-swatch.is-fiord {
-  background: linear-gradient(135deg, #45516e 50%, #38435c 50%);
+  background: linear-gradient(135deg, #4a5b7d 50%, #17243d 50%);
 }
 
 /* ── 3D ─────────────────────────────── */
@@ -4409,7 +4458,6 @@ kbd {
 .is-embed .topbar,
 .is-embed .page-title,
 .is-embed .controls-right,
-.is-embed .indicator-desc-row,
 .is-embed .footer > :not(.footer-sources) {
   display: none;
 }

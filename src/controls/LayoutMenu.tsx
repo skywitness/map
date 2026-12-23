@@ -7,14 +7,15 @@ import { useDismiss } from './useDismiss';
  * 頂列的「版面」按鈕（2026-10-30）：時間軸、資料來源與說明、清單側欄（有的主題才有，例如賽車的賽程）分別打勾顯示或關掉，關掉的空間讓給地圖。
  * 有關掉的時候按鈕是藍色的，提醒還有東西收起來
  */
-export function LayoutMenu({ prefs, onChange }: { prefs: LayoutPrefs; onChange: (patch: Partial<LayoutPrefs>) => void }) {
+export function LayoutMenu({ prefs, dock, onChange }: { prefs: LayoutPrefs; dock: boolean; onChange: (patch: Partial<LayoutPrefs>) => void }) {
   const t = useT();
   const id = useId();
   const [open, setOpen] = useState(false);
   const buttonRef = useRef<HTMLButtonElement>(null);
   const popoverRef = useRef<HTMLDivElement>(null);
   useDismiss(open, () => setOpen(false), [buttonRef, popoverRef], buttonRef);
-  const changed = !prefs.time || !prefs.sources || !prefs.list;
+  // 地圖下方卡片裡的資料來源預設就是收成一行，不算關掉
+  const changed = !prefs.time || (!prefs.sources && !dock) || !prefs.list;
   return (
     <div className="layout-menu">
       <button

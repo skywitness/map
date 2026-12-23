@@ -10,6 +10,11 @@ on:
   push:
     branches: [main]
   workflow_dispatch:
+    inputs:
+      allow_missing_tiles:
+        description: 缺網格圖磚也照樣部署（來源長期連不上時才勾）
+        type: boolean
+        default: false
 
 permissions:
   contents: read
@@ -270,6 +275,16 @@ jobs:
             public/tiles/internet-speed-fixed
             public/tiles/internet-speed-mobile
           key: ${{ steps.speed-key.outputs.key }}
+      # 快取 7 天沒用到會被清掉，這時來源又連不上的話就完全沒有圖磚：停在這裡，線上維持上一版，
+      # 不要發布少了網格的網站（2026-12-23）。已經產生好的都存進快取了，之後重跑只補缺的
+      - name: 檢查網格圖磚都在
+        if: ${{ !inputs.allow_missing_tiles }}
+        run: |
+          missing=0
+          for t in population-density warming renewables-solar renewables-wind night-lights ship-density internet-speed-fixed internet-speed-mobile; do
+            [ -f "public/tiles/$t/meta.json" ] || { echo "::error::缺網格圖磚 $t（來源連不上？重跑一次，或手動部署時勾選照樣部署）"; missing=1; }
+          done
+          exit $missing
       - run: npm run build
       - uses: actions/configure-pages@v6
       - uses: actions/upload-pages-artifact@v5

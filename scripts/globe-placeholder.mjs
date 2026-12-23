@@ -43,7 +43,7 @@ function chromePath() {
 
 /** 截圖時藏起來的東西：地圖上的按鈕、圖例、版權標示、提示 */
 const HIDE = `
-  .map-zoom, .map-legend, .maplibregl-ctrl-bottom-right, .maplibregl-ctrl-bottom-left, .map-status, .map-hint,
+  .map-zoom, .map-legend, .map-dock, .maplibregl-ctrl-bottom-right, .maplibregl-ctrl-bottom-left, .map-status, .map-hint,
   .map-year, .globe-placeholder { display: none !important; }
   html, body, #root, .app, .stage, .stage-main, .map, .map-canvas { background: transparent !important; }
 `;

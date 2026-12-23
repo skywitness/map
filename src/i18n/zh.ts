@@ -138,13 +138,16 @@ export const zh = {
   layoutList: '清單側欄（例如賽車的賽程）',
   layoutNote: '關掉的區域讓給地圖。只存在這台裝置的瀏覽器裡；分享的連結照樣都有。',
   showTime: '顯示時間軸',
-  hideTime: '隱藏時間軸',
+  hideTime: '收起時間軸',
   showSources: '顯示資料來源',
-  hideSources: '隱藏資料來源',
+  hideSources: '收起資料來源',
   mapDockToggles: '地圖下方：時間軸、資料來源與國界聲明',
   /** 地圖下方卡片收起來的時間軸、資料來源：圖例收起時那樣的一顆鈕上的字 */
   dockTime: '時間軸',
   dockSources: '資料來源',
+  /** 資料來源收成一行時右邊的字 */
+  sourceCount: (n: number) => `共 ${n} 項`,
+  indicatorInfo: '這個指標的說明',
   playSettings: '播放設定：速度、循環、播放的年份',
   playSpeed: '速度',
   playLoop: '循環播放',

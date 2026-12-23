@@ -3,11 +3,11 @@
  */
 import { bisectRight } from 'd3-array';
 import type { DataDrivenPropertyValueSpecification, ExpressionSpecification, LayerSpecification } from 'maplibre-gl';
-import { MAP_TOKENS, TOKENS } from '../theme/tokens';
+import { bubbleColor, MAP_TOKENS, TOKENS } from '../theme/tokens';
 import { fineTwin } from './fineBorders';
 import { flowColors } from './flows';
 import type { OverlayLayer } from './Overlays';
-import { WORLD_SUFFIX } from './style';
+import { atmosphereBlend, WORLD_SUFFIX } from './style';
 
 export const INITIAL_CENTER: [number, number] = [105, 22];
 
@@ -476,7 +476,7 @@ export function dataLayers(dark: boolean): LayerSpecification[] {
       layout: { 'circle-sort-key': ['-', 0, ['get', 'r']] },
       paint: {
         'circle-radius': ['get', 'r'],
-        'circle-color': t.accent,
+        'circle-color': bubbleColor(dark),
         'circle-opacity': ['case', ['==', ['get', 'pie'], 1], 0, 0.72],
         'circle-stroke-color': ['case', hovered, ink, '#ffffff'],
         'circle-stroke-width': ['case', hovered, 1.6, 1],
@@ -527,7 +527,7 @@ export function dataLayers(dark: boolean): LayerSpecification[] {
       source: 'columns',
       layout: { visibility: 'none', 'fill-extrusion-rounded-corner-distance': 20000 },
       paint: {
-        'fill-extrusion-color': highlight3d(t.accent),
+        'fill-extrusion-color': highlight3d(bubbleColor(dark)),
         'fill-extrusion-height': extrusionHeight(['number', ['get', 'h'], 0], MAX_COLUMN_M),
         'fill-extrusion-opacity': 0.94,
       },
@@ -602,8 +602,8 @@ export const NO_PLACES: [string, [number, number]][] = [];
 
 export { SPACE_BACKGROUND, SPACE_BACKGROUND_LIGHT, spaceBackground } from '../theme/tokens';
 /** 3D 傾斜時地平線以上的天空：深藍夜空（style.ts 的 sky），淺色介面時跟著 SPACE_GRADIENT_LIGHT */
-export const LIGHT_SKY = { 'sky-color': '#dfe6ef', 'fog-color': '#dfe6ef' };
-export const DARK_SKY = { 'sky-color': '#0c1830', 'fog-color': '#6fa3e0' };
+export const LIGHT_SKY = { 'sky-color': '#dfe6ef', 'fog-color': '#dfe6ef', 'atmosphere-blend': atmosphereBlend(0.5) };
+export const DARK_SKY = { 'sky-color': '#0c1830', 'fog-color': '#6fa3e0', 'atmosphere-blend': atmosphereBlend(0.45) };
 /**
  * 彩色地形上有資料圖層的主題，海改成低彩度的藍（原本 #9ebdff 比資料的顏色還搶眼）；純地圖、地形圖維持原本的海。
  * OKLab 色差（×100）跟無資料的灰 10.2、類別圖的淡紫 12.9、最淺的分級色 18.1，紅綠色盲模擬下都 ≥ 9

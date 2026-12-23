@@ -223,6 +223,15 @@ export const SPACE_GRADIENT_LIGHT: [number, string][] = [
   [1, '#d3dce8'],
 ];
 
+/**
+ * 深藍底圖（深色介面的預設）的陸地與海（2026-12-23）：OpenFreeMap 的 fiord 是 #45516e、#38435c，兩個幾乎同色（對比 1.2:1），
+ * 整個地球糊成一片；海調深、陸地稍微調亮（2.2:1），style.ts 載入底圖樣式時換掉
+ */
+export const DEEP_BLUE = { land: '#4a5b7d', sea: '#17243d' } as const;
+
+/** 比例圓（與它的 3D 圓柱、排名表的橫條）：淺色底用紫色，深色底換成同色相的淡紫（2026-12-23，原本的紫色在深藍底圖上不跳） */
+export const bubbleColor = (dark: boolean) => (dark ? '#b0a4ff' : TOKENS.light.hues.violet);
+
 /** 地圖背景（地球儀外面）的 CSS：WorldMap 的地圖外框與地圖還沒載入時的佔位（app/GlobePlaceholder.tsx）共用 */
 export const spaceBackground = (stops: [number, string][]) =>
   `radial-gradient(circle at 50% 50%, ${stops.map(([at, color]) => `${color} ${at * 100}%`).join(', ')})`;

@@ -4,7 +4,7 @@ import { countryName, displayCode, enName, type CountryTable } from '../lib/coun
 import { fixed, formatPercent } from '../lib/format';
 import { categoryScale, choroplethColors, classIndex } from '../map/categories';
 import { useJson } from '../lib/data';
-import { MAP_TOKENS } from '../theme/tokens';
+import { bubbleColor } from '../theme/tokens';
 import { useMapTokens } from '../map/palettes';
 import type { Indicator } from '../topics/types';
 import { ranking, rowRanks } from './stats';
@@ -14,6 +14,8 @@ import './RankingTable.css';
 interface RankingTableProps {
   indicator: Indicator;
   title: string;
+  /** 深色介面：比例圓的長條用地圖上的淡紫 */
+  dark: boolean;
   values: Map<string, number>;
   /** 用之前最近一年的值的國家，實際的資料年份（年份零散的指標，見 stats.ts 的 latestAt） */
   valueYears?: Map<string, number>;
@@ -38,7 +40,7 @@ const REGIONS: Region[] = ['AS', 'EU', 'AF', 'NA', 'SA', 'OC'];
 
 /** 地圖的表格版：每個數值都能不靠 hover 讀到，也能用鍵盤操作 */
 export function RankingTable(props: RankingTableProps) {
-  const { indicator, title, values, valueYears, latestWithin, world, previous, year, yearText, countries, selected, onSelect, icon: Icon } =
+  const { indicator, title, dark, values, valueYears, latestWithin, world, previous, year, yearText, countries, selected, onSelect, icon: Icon } =
     props;
   const t = useT();
   const lang = useLang();
@@ -78,11 +80,11 @@ export function RankingTable(props: RankingTableProps) {
   // 長條用地圖上的顏色：面量圖是那一級的顏色、比例圓是地圖上的紫色（原本一律藍色，跟地圖對不起來）
   const barColor = useMemo(() => {
     const layer = indicator.layer;
-    if (layer.kind === 'bubble') return () => MAP_TOKENS.accent;
+    if (layer.kind === 'bubble') return () => bubbleColor(dark);
     if (layer.kind !== 'choropleth') return () => undefined;
     const colors = choroplethColors(layer.scale, mapTokens);
     return (v: number) => colors[classIndex(layer.scale.thresholds, v)];
-  }, [indicator, mapTokens]);
+  }, [indicator, mapTokens, dark]);
   // 沒有好壞之分的數值（例如跟台灣的時差）依數值排列，不寫名次
   const showRank = !categories && !indicator.unranked;
   // 數值越小越好的指標由小排到大，最大值在最後一列；篩選洲別時以那一洲的最大值為準

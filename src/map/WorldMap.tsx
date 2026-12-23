@@ -30,7 +30,7 @@ import { geoArea, geoDistance } from 'd3-geo';
 import { tr, useLang, useT } from '../i18n';
 import { StatusCard } from '../controls/StatusCard';
 import type { AirportsData, Indicator, MapMark, PointerInfo, Topic } from '../topics/types';
-import { MAP_TOKENS, type Tokens } from '../theme/tokens';
+import { bubbleColor, MAP_TOKENS, type Tokens } from '../theme/tokens';
 import { noteMapRequest } from '../lib/serviceWorker';
 import { applyDivisions, divisionAt, hoverDivision, installDivisions, type DivisionView } from './divisions';
 import { installFineBorders } from './fineBorders';
@@ -980,6 +980,7 @@ export function WorldMap(props: WorldMapProps) {
     if (!ready || !map || !installedRef.current) return;
     map.setPaintProperty('data-border', 'line-color', nightLook ? '#f0efec' : '#3d3d3a');
     map.setPaintProperty('data-highlight', 'line-color', nightLook ? '#ffffff' : MAP_TOKENS.ink);
+    map.setPaintProperty('bubbles', 'circle-color', bubbleColor(nightLook));
     map.setPaintProperty('data-halo', 'line-color', nightLook ? '#0b0b0b' : '#ffffff');
     map.setPaintProperty('selected-mark', 'circle-stroke-color', nightLook ? '#ffffff' : MAP_TOKENS.ink);
     map.setPaintProperty('selected-mark-halo', 'circle-stroke-color', nightLook ? '#0b0b0b' : '#ffffff');
@@ -2147,7 +2148,7 @@ export function WorldMap(props: WorldMapProps) {
               ? { kind: 'flow', title, unit: presence ? '' : unit, model: flowLegendModel(indicator, flows.direction, flowMax) }
               : null
             : threeD
-              ? { kind: 'column', title, unit, model: columnLegendModel(indicator, bubbleMax), color: MAP_TOKENS.accent }
+              ? { kind: 'column', title, unit, model: columnLegendModel(indicator, bubbleMax), color: bubbleColor(nightLook) }
               : {
                   kind: 'bubble',
                   title,
@@ -2432,7 +2433,7 @@ export function WorldMap(props: WorldMapProps) {
         ) : indicator.layer.kind === 'bubble' ? (
           // 資料還沒到（或載入失敗）時 bubbleMax 是 1，100 的圓會畫成最大圓的 10 倍、蓋住整張地圖：有數字才畫圖例
           values.size === 0 ? null : threeD ? (
-            <ColumnLegend indicator={indicator} title={legendTitle} max={bubbleMax} color={MAP_TOKENS.accent} tokens={tokens} />
+            <ColumnLegend indicator={indicator} title={legendTitle} max={bubbleMax} color={bubbleColor(nightLook)} tokens={tokens} />
           ) : (
             <BubbleLegend indicator={indicator} title={legendTitle} radius={radius} tokens={tokens} pieShown={Boolean(pies)} />
           )

@@ -36,6 +36,8 @@ interface TopBarProps {
   /** 版面：時間軸、資料來源與說明各自顯示或關掉 */
   layout: LayoutPrefs;
   onLayoutChange: (patch: Partial<LayoutPrefs>) => void;
+  /** 資料來源在地圖下方的卡片裡（預設只露一行，不算「有東西關掉」） */
+  dock: boolean;
 }
 
 /** 頁面最上面的一列：網站名稱、離線標示、主題選單、指令面板、語言、版面、快捷鍵、深淺色（App.tsx，2026-10-29 拆出來） */
@@ -56,6 +58,7 @@ export function TopBar({
   onToggleTheme,
   layout,
   onLayoutChange,
+  dock,
 }: TopBarProps) {
   const t = useT();
   return (
@@ -102,7 +105,7 @@ export function TopBar({
           onSelectCombo={onSelectCombo}
         />
         <LangSwitch />
-        <LayoutMenu prefs={layout} onChange={onLayoutChange} />
+        <LayoutMenu prefs={layout} dock={dock} onChange={onLayoutChange} />
         <ShortcutHelp />
         <button
           type="button"

@@ -1,7 +1,6 @@
 import { lazy, Suspense, useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState } from 'react';
 import { CountrySearch } from './controls/CountrySearch';
 import { useHotkeys } from './controls/hotkeys';
-import { ClampedText } from './controls/ClampedText';
 import type { PaletteAction } from './controls/CommandPalette';
 import { SavedViews } from './controls/SavedViews';
 import { ShareMenu } from './controls/ShareMenu';
@@ -11,7 +10,7 @@ import { localize, setLang, tr, useLang, useT } from './i18n';
 import { countryName, registerPlaces, type CountryTable } from './lib/countries';
 import { buildSearchIndex } from './lib/countrySearch';
 import { rememberTopic } from './lib/recentTopics';
-import { useLayoutPrefs } from './lib/layoutPrefs';
+import { type LayoutPrefs, useLayoutPrefs } from './lib/layoutPrefs';
 import { openSavedView, useSavedViews } from './lib/savedViews';
 import { langParam } from './i18n/lang';
 import { useUI } from './lib/strings';
@@ -95,7 +94,8 @@ import { worldTrend } from './app/trend';
 import { MapFallback } from './app/GlobePlaceholder';
 import { TopBar } from './app/TopBar';
 import { Footer } from './app/Footer';
-import { DockPart, MapDockPills, MapDockToggles } from './app/MapDockToggles';
+import { DockPart, MapDockPills, SourcesLine } from './app/MapDock';
+import { IndicatorInfo } from './app/IndicatorInfo';
 
 // 國家側欄（含圖表）點國家時才載入，地圖可以先出來（2026-10-29 以前側欄的 ECharts 壓縮後約 180 KB）
 const CountryPanel = lazy(() => import('./panels/CountryPanel').then((m) => ({ default: m.CountryPanel })));
@@ -182,9 +182,7 @@ export function App() {
     if (state !== urlState && urlState === liveUrlState) update({ indicator: state.indicator, item: state.item }, { replace: true });
   }, [state, urlState, liveUrlState, update]);
   // 版面：時間軸、資料來源與說明可以分別關掉（頂列的「版面」選單）；嵌入模式不管這個設定，照樣都顯示
-  const [layout, setLayout] = useLayoutPrefs();
-  const showTime = state.embed || layout.time;
-  const showSources = state.embed || layout.sources;
+  const [layoutPrefs, setLayoutPrefs] = useLayoutPrefs();
   // 寬螢幕：側欄浮在地圖上，地圖檢視時時間軸、資料來源（含國界聲明）放進地圖下方的卡片（.map-dock，2026-11-01）
   const wide = useMediaQuery(FLOAT_QUERY);
   const lang = useLang();
@@ -272,6 +270,20 @@ export function App() {
     topic.indicators.find((i) => i.id === state.indicator) ?? topic.indicators.find((i) => i.id === topic.defaultIndicator)!;
   // 分析檢視只給面量圖、比例圓、類別圖的指標（app/options.ts 的 canAnalyse）；其他指標退回地圖
   const view = pure ? 'map' : state.view === 'analysis' && !canAnalyse(chosenIndicator) ? 'map' : state.view;
+  // 地圖下方的卡片（.map-dock，2026-11-01）：寬螢幕的地圖檢視，時間軸、資料來源（含國界聲明）放進地圖裡
+  const dock = wide && view === 'map';
+  // 卡片裡的資料來源開關另外記（預設只露一行）：下面一律用 layout.sources、setLayout({ sources })，不必分在哪裡
+  const layout = useMemo<LayoutPrefs>(
+    () => (dock ? { ...layoutPrefs, sources: layoutPrefs.dockSources ?? Boolean(definition.noteRequired) } : layoutPrefs),
+    [dock, layoutPrefs, definition.noteRequired],
+  );
+  const setLayout = useCallback(
+    ({ sources, ...rest }: Partial<LayoutPrefs>) =>
+      setLayoutPrefs(sources === undefined ? rest : dock ? { ...rest, dockSources: sources } : { ...rest, sources }),
+    [dock, setLayoutPrefs],
+  );
+  const showTime = state.embed || layout.time;
+  const showSources = state.embed || layout.sources;
   // 子項目的選擇器：指標自己有的話用指標的（國旗的「顏色」與「圖案」），否則用主題的
   const dimension = dimensionOf(topic, chosenIndicator);
   const item = resolveItem(dimension, state.item, state.country);
@@ -969,9 +981,8 @@ export function App() {
     );
   };
 
-  // 時間軸（時刻主題是日期與時間的控制）與頁尾：寬螢幕的地圖檢視放進地圖下方的卡片（.map-dock，ⓘ 左邊的鈕開關），
+  // 時間軸（時刻主題是日期與時間的控制）與頁尾：寬螢幕的地圖檢視放進地圖下方的卡片（.map-dock），
   // 其他時候照舊在地圖下面、頁面最下面
-  const dock = wide && view === 'map';
   const hasTime = Boolean(clock) || (!pure && !timeless && !liveDef);
   const timeControl = clock ? (
     <Suspense fallback={<div className="time-slider" hidden={!showTime} />}>
@@ -1039,6 +1050,7 @@ export function App() {
         onToggleTheme={toggleTheme}
         layout={layout}
         onLayoutChange={setLayout}
+        dock={dock}
       />
 
       {/* 控制列、說明、地圖、時間軸都在 <main> 裡（axe 的 region：內容都要在某個 landmark 裡，2026-10-29）；
@@ -1130,6 +1142,7 @@ export function App() {
                 ))}
               </div>
             )}
+            {!state.embed && <IndicatorInfo key={description} text={description} />}
           </div>
           <div className="controls-right">
             <CountrySearch
@@ -1178,8 +1191,6 @@ export function App() {
             />
           </div>
         </div>
-        <ClampedText key={description} text={description} className="indicator-desc" />
-
         <div
           ref={stageRef}
           // is-map：地圖檢視（寬螢幕時側欄浮在地圖上只在地圖檢視，排名表、分析照舊排成幾欄，styles.css 的 .stage.is-map）
@@ -1383,6 +1394,7 @@ export function App() {
                 <RankingTable
                   indicator={indicator}
                   title={indicatorTitle}
+                  dark={tokens.mode === 'dark'}
                   values={values}
                   valueYears={valueYears}
                   latestWithin={data?.latestWithin}
@@ -1433,11 +1445,11 @@ export function App() {
           )}
           {dock && (
             <>
-              {/* 地圖下方的卡片：時間軸、資料來源與說明、國界聲明（各自開關，全關時整張不畫，CSS 的 :has）；
+              {/* 地圖下方的卡片：時間軸、資料來源與說明、國界聲明（各自開關，資料來源預設只露一行）；
                   data-occludes-map：選國家、搜尋地點時地圖扣掉被它蓋住的地方（map/focus.ts） */}
               <div className={`map-dock${(timeControl && showTime) || footer ? '' : ' is-collapsed'}`} ref={dockRef} data-occludes-map="">
-                {/* 每一段右上角跟圖例一樣的收起鈕，收起來的變成卡片左上角的「時間軸 ˄」「資料來源 ˄」（MapDockToggles.tsx，2026-11-10） */}
-                {!state.embed && <MapDockPills prefs={layout} hasTime={hasTime} onChange={setLayout} />}
+                {/* 每一段右上角跟圖例一樣的收起鈕；收起的時間軸變成「時間軸 ˄」，收起的資料來源剩一行（MapDock.tsx） */}
+                {!state.embed && <MapDockPills topic={topic} prefs={layout} hasTime={hasTime} onChange={setLayout} />}
                 {timeControl && (
                   <DockPart part="time" open={showTime} collapsible={!state.embed} onHide={() => setLayout({ time: false })}>
                     {timeControl}
@@ -1448,8 +1460,8 @@ export function App() {
                     {footer}
                   </DockPart>
                 )}
+                {timeControl && showTime && !footer && <SourcesLine topic={topic} onOpen={() => setLayout({ sources: true })} />}
               </div>
-              {!state.embed && <MapDockToggles prefs={layout} hasTime={hasTime} onChange={setLayout} />}
             </>
           )}
         </div>

@@ -122,6 +122,8 @@ export const en: Messages = {
   mapDockToggles: 'Bottom of the map: timeline, sources and borders disclaimer',
   dockTime: 'Timeline',
   dockSources: 'Sources',
+  sourceCount: (n) => `${n} in total`,
+  indicatorInfo: 'About this indicator',
   playSettings: 'Playback: speed, loop, years',
   playSpeed: 'Speed',
   playLoop: 'Loop',

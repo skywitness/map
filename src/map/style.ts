@@ -4,6 +4,7 @@
  */
 import type { ExpressionSpecification, LayerSpecification, StyleSpecification } from 'maplibre-gl';
 import type { Lang } from '../i18n/lang';
+import { DEEP_BLUE } from '../theme/tokens';
 import { SATELLITE_MARK } from './basemaps';
 
 /** 有些地名寫成「肯亞;肯尼亞」「巴布亞新幾內亞 / 巴布亞紐幾內亞」，只取第一個 */
@@ -112,6 +113,32 @@ export const WORLD_TILES_UNTIL = 3;
 export const WORLD_SUFFIX = '--world';
 /** 縮放這麼多以下，底色是海、陸地是我們的國界（base-land）：放大跨過 WORLD_TILES_UNTIL、新的圖磚還沒到時也不會露出一片底色 */
 export const LAND_UNTIL = 4.5;
+
+/** 深藍底圖（fiord）的陸地與海換成分得開的顏色（tokens.ts 的 DEEP_BLUE）；要在 splitWorldZoom 之前，世界視角才跟著換 */
+function deepBlue(style: StyleSpecification): void {
+  for (const layer of style.layers) {
+    if (layer.type === 'background') layer.paint = { ...layer.paint, 'background-color': DEEP_BLUE.land };
+    else if (layer.type === 'fill' && layer['source-layer'] === 'water') layer.paint = { ...layer.paint, 'fill-color': DEEP_BLUE.sea };
+    // 碼頭畫成跟陸地同色
+    else if (layer.id === 'road_area_pier' && layer.type === 'fill') layer.paint = { ...layer.paint, 'fill-color': DEEP_BLUE.land };
+    else if (layer.id === 'road_pier' && layer.type === 'line') layer.paint = { ...layer.paint, 'line-color': DEEP_BLUE.land };
+  }
+}
+
+/**
+ * 地球邊緣大氣層的濃度（0–1）。原本是 1：受光的那一側白成一片，蓋住邊緣的圓點與國名（2026-12-23）。放大到看不到地球邊緣時淡出
+ */
+export const atmosphereBlend = (strength: number): ExpressionSpecification => [
+  'interpolate',
+  ['linear'],
+  ['zoom'],
+  0,
+  strength,
+  5,
+  strength,
+  7,
+  0,
+];
 
 /** 底圖的陸地與海的顏色（splitWorldZoom 記在樣式的 metadata）；沒有改寫過的樣式回傳 null */
 export function worldColors(style: StyleSpecification): { land: string; sea: string } | null {
@@ -232,6 +259,7 @@ export function loadBaseStyle(url: string, projection: Projection = 'globe', lan
   return promise.then((raw) => {
     const style = structuredClone(raw);
     if (url.endsWith(SATELLITE_MARK)) satelliteStyle(style);
+    if (url.endsWith('/fiord')) deepBlue(style);
     readableLabels(style, url.split('#')[0]);
     splitWorldZoom(style);
     localRelief(style);
@@ -244,7 +272,7 @@ export function loadBaseStyle(url: string, projection: Projection = 'globe', lan
       'sky-color': '#0c1830',
       'horizon-color': '#6fa3e0',
       'fog-color': '#6fa3e0',
-      'atmosphere-blend': ['interpolate', ['linear'], ['zoom'], 0, 1, 5, 1, 7, 0],
+      'atmosphere-blend': atmosphereBlend(0.45),
     };
     return style;
   });
