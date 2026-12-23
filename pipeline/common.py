@@ -3,6 +3,7 @@ from __future__ import annotations
 
 import json
 import math
+import re
 import sys
 import time
 import urllib.error
@@ -196,6 +197,56 @@ def compact_indicator(data: dict) -> dict:
     if "aggregates" in data:
         out["aggregates"] = {k: compact_series(s) for k, s in data["aggregates"].items()}
     out["values"] = {k: compact_series(s) for k, s in data["values"].items()}
+    return out
+
+
+# ── 流向檔（前端 src/lib/data.ts 的 decode() 還原） ──────────
+FLOW_WAYS = ("export", "import")
+_BASE36 = "0123456789abcdefghijklmnopqrstuvwxyz"
+_FLOW_PARTNER = re.compile(r"([A-Z]{3})([0-9a-z]+)")
+
+
+def _base36(n: int) -> str:
+    out = ""
+    while True:
+        n, r = divmod(n, 36)
+        out = _BASE36[r] + out
+        if n == 0:
+            return out
+
+
+def compact_flows(data: dict) -> dict:
+    """流向檔的每個國家 [總額, [[夥伴, 金額], …]] 接成一個字串（2026-12-24，DESIGN.md 第 3 節）：總額、夥伴代碼、金額、
+    夥伴代碼、金額…，數字是 36 進位（小寫），代碼是大寫，所以不必分隔。數值完全不變，檔案約剩一半。
+    只給數值是非負整數、沒有估算標記的流向檔用（topics/trade.py 的 _write_item()）；已經壓縮過的原樣回傳。
+
+    export、import 留成空的，內容放在 packed：部署時已經開著的舊版網頁讀到新的檔，會寫「沒有資料」，不會出錯
+    """
+    if data.get("encoding") == "flow36":
+        return data
+    packed: dict[str, dict[str, str]] = {}
+    for way in FLOW_WAYS:
+        packed[way] = {}
+        for iso3, (total, partners) in data[way].items():
+            for code, value in [("AAA", total), *partners]:  # 有第三個值（估算）的在這裡就會報錯
+                if type(value) is not int or value < 0 or not re.fullmatch("[A-Z]{3}", code):
+                    raise ValueError(f"流向檔不能壓縮：{iso3} {code} {value!r}")
+            packed[way][iso3] = _base36(total) + "".join(code + _base36(value) for code, value in partners)
+    return {**{k: v for k, v in data.items() if k not in FLOW_WAYS}, "encoding": "flow36",
+            **{way: {} for way in FLOW_WAYS}, "packed": packed}
+
+
+def expand_flows(data: dict) -> dict:
+    """compact_flows() 的反向：讀回已經輸出的流向檔。沒有壓縮的原樣回傳"""
+    if data.get("encoding") != "flow36":
+        return data
+    out = {k: v for k, v in data.items() if k not in ("encoding", "packed")}
+    for way in FLOW_WAYS:
+        out[way] = {}
+        for iso3, text in data["packed"][way].items():
+            total = re.match("[0-9a-z]+", text)[0]
+            partners = _FLOW_PARTNER.findall(text[len(total):])
+            out[way][iso3] = [int(total, 36), [[code, int(value, 36)] for code, value in partners]]
     return out
 
 

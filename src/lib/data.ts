@@ -35,9 +35,34 @@ function decodeRecord(record: Record<string, Series>): Record<string, Series> {
   return out;
 }
 
-/** 指標檔有 "encoding": "delta" 就還原；沒有的（舊格式、其他檔案）原樣回傳（data.test.ts 測） */
+/** 流向檔裡一個國家：總額、夥伴代碼、金額、夥伴代碼、金額…，數字是 36 進位（小寫）、代碼是大寫 */
+type PackedFlows = Record<'export' | 'import', Record<string, string>>;
+
+function decodeFlowSide(packed: Record<string, string>): Record<string, [number, [string, number][]]> {
+  const out: Record<string, [number, [string, number][]]> = {};
+  for (const [iso3, text] of Object.entries(packed)) {
+    const partners = [...text.matchAll(/([A-Z]{3})([0-9a-z]+)/g)].map((m): [string, number] => [m[1], parseInt(m[2], 36)]);
+    // parseInt 遇到大寫的代碼會繼續讀（36 進位不分大小寫），所以先切出開頭的總額
+    out[iso3] = [parseInt(/^[0-9a-z]+/.exec(text)![0], 36), partners];
+  }
+  return out;
+}
+
+/**
+ * 指標檔有 "encoding": "delta"、貿易類的流向檔有 "encoding": "flow36"（pipeline/common.py 的 compact_flows）就還原；
+ * 沒有的（舊格式、其他檔案）原樣回傳（data.test.ts 測）
+ */
 export function decode(json: unknown): unknown {
-  const d = json as { encoding?: unknown; values?: Record<string, Series>; aggregates?: Record<string, Series> };
+  const d = json as {
+    encoding?: unknown;
+    values?: Record<string, Series>;
+    aggregates?: Record<string, Series>;
+    packed?: PackedFlows;
+  };
+  if (d && typeof d === 'object' && d.encoding === 'flow36' && d.packed) {
+    const { encoding: _, packed, ...rest } = d;
+    return { ...rest, export: decodeFlowSide(packed.export), import: decodeFlowSide(packed.import) };
+  }
   if (!d || typeof d !== 'object' || d.encoding !== 'delta') return json;
   const { encoding: _, ...rest } = d;
   return {

@@ -9,7 +9,7 @@
   - 某國當年完全沒有申報（出口或進口），才改用夥伴國的申報（鏡像資料）。
 
 輸出：
-- flows/<商品>/<年>.json：每個國家前 15 大出口對象與進口來源，加上總額（千美元）。
+- flows/<商品>/<年>.json：每個國家前 15 大出口對象與進口來源，加上總額（千美元），用 common.compact_flows() 壓縮。
   依商品、年份拆檔，前端只載入目前看的那一個。
 - export/<商品>.json、import/<商品>.json：各國的出口、進口總額（美元），地圖 tooltip、排名表、側欄用。
 """
@@ -17,7 +17,7 @@ from __future__ import annotations
 
 from collections import defaultdict
 
-from common import OUT_DIR, indicator_file, now_iso, to_series, write_json
+from common import OUT_DIR, compact_flows, indicator_file, now_iso, to_series, write_json
 from sources import baci, faostat
 from topics.agriculture import PRODUCTS
 
@@ -205,7 +205,7 @@ def _write_item(out, item: str, by_year: dict[int, dict], suffix: str = "", unit
                 )
                 entries[country] = [round(total), [[p, round(v)] for p, v in ranked[:TOP_N]]]
             flows[direction] = entries
-        write_json(out / f"flows{suffix}" / item / f"{year}.json", flows, quiet=True)
+        write_json(out / f"flows{suffix}" / item / f"{year}.json", compact_flows(flows), quiet=True)
 
     sizes = sum((out / f"flows{suffix}" / item / f"{y}.json").stat().st_size for y in years)
     print(f"  {item}{suffix}：{years[0]}–{years[-1]}，流向檔共 {sizes / 1024:.0f} KB")

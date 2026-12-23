@@ -13,7 +13,7 @@ from __future__ import annotations
 
 import json
 
-from common import OUT_DIR, indicator_file, write_json
+from common import OUT_DIR, expand_flows, indicator_file, write_json
 from sources import atlas
 from topics.trade import _write_item
 
@@ -49,7 +49,7 @@ def build_trade() -> None:
         total = sum(partners.values())
         top = sorted(((p, v) for p, v in partners.items() if p), key=lambda kv: -kv[1])[:4]
         print(f"  台灣 {y} 年出口 {total / 1e8:,.1f} 億美元：" + "、".join(f"{p} {v / total * 100:.1f}%" for p, v in top))
-    baci = json.loads((TRADE / "flows" / "all" / f"{years[-1]}.json").read_text(encoding="utf-8"))
+    baci = expand_flows(json.loads((TRADE / "flows" / "all" / f"{years[-1]}.json").read_text(encoding="utf-8")))
     for c in ("TWN", "CHN", "USA", "DEU"):
         a = sum(bilateral[years[-1]]["export"].get(c, {}).values())
         b = baci["export"][c][0] * baci.get("scale", 1000)

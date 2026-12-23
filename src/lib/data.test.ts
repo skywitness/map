@@ -1,6 +1,6 @@
 import { readFileSync } from 'node:fs';
 import { describe, expect, it } from 'vitest';
-import type { IndicatorData } from '../topics/types';
+import type { FlowFile, IndicatorData } from '../topics/types';
 import { decode } from './data';
 
 describe('decode（指標檔的差分編碼）', () => {
@@ -29,5 +29,31 @@ describe('decode（指標檔的差分編碼）', () => {
     expect(Object.keys(data.values)).toEqual(['GBR']);
     expect(data.values.GBR).toHaveLength(data.years.length);
     for (const v of data.values.GBR) if (v !== null) expect(Number.isInteger(v)).toBe(true);
+  });
+});
+
+describe('decode（流向檔的 36 進位字串）', () => {
+  it('總額、夥伴代碼、金額接成一個字串，還原成 [總額, [[夥伴, 金額], …]]', () => {
+    const out = decode({
+      item: 'all', year: 2024, unit: '千美元', encoding: 'flow36', export: {}, import: {},
+      packed: { export: { TWN: '3yeCHNrsUSA0', TUV: '5' }, import: {} },
+    });
+    expect(out).toEqual({
+      item: 'all', year: 2024, unit: '千美元',
+      export: { TWN: [5126, [['CHN', 1000], ['USA', 0]]], TUV: [5, []] },
+      import: {},
+    });
+  });
+
+  it('真的資料檔：台灣的出口對象由大到小，加起來不超過總額', () => {
+    const raw = JSON.parse(readFileSync('public/data/topics/trade/flows/all/2024.json', 'utf8'));
+    expect(raw.encoding).toBe('flow36');
+    const file = decode(raw) as FlowFile;
+    const [total, partners] = file.export.TWN;
+    expect(partners).toHaveLength(15);
+    const values = partners.map(([, v]) => v);
+    expect(values).toEqual([...values].sort((a, b) => b - a));
+    expect(values.reduce((a, b) => a + b, 0)).toBeLessThanOrEqual(total);
+    expect(total).toBeGreaterThan(400_000_000); // 千美元：BACI 的 2024 年約 5,000 億美元
   });
 });
