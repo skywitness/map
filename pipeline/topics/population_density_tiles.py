@@ -1,10 +1,11 @@
-"""人口密度的 1 km 網格圖磚：人口主題「人口密度」切到「1 km 網格」時的地圖圖層。
+"""人口密度的約 1.2 km 網格圖磚：人口主題「人口密度」切到「約 1.2 km 網格」時的地圖圖層。
 
 JRC GHS-POP R2023A 的 30 角秒網格（赤道約 0.93 km）：每格人數 ÷ 這一格在球面上的真實面積
 = 每 km² 人數，依固定的對數分級上色，切成 Web Mercator 的 512 px PNG 圖磚（z0–MAX_ZOOM）。
 
-- z7 的一個像素是 19.8 角秒，比原始網格細：每個像素直接取所在的那一格（最近鄰），所以是完整解析度；
-  再放大由 MapLibre 拉大 z7 的圖磚（raster-resampling: nearest，格子維持方塊）。
+- 最細到 z6（2026-12-23 起，原本 z7）：一個像素 39.6 角秒（赤道約 1.2 km），比原始網格略粗。z7 是完整解析度，但占了
+  一半以上的大小（12 期共約 340 MB），整個網站超過 GitHub Pages 的 1 GB 上限；放大後城市的形狀幾乎看不出差別。
+  再放大由 MapLibre 拉大 z6 的圖磚（raster-resampling: nearest，格子維持方塊）。
 - 縮小時一個像素涵蓋好幾格：像素範圍內的總人數 ÷ 總面積（含海洋與無人居住的格子），也就是那個範圍的平均密度。
 - 每 km² 不到 MIN_DENSITY 人的像素透明，透出底圖（見 MIN_DENSITY 的說明）。
 - 色階是地圖的橘色循序色，直接從 src/theme/tokens.ts 的 ORANGE 讀，顏色只有一個來源。
@@ -38,8 +39,8 @@ from common import ROOT, now_iso, write_json
 from sources import ghsl
 
 OUT = ROOT / "public" / "tiles" / "population-density"
-TILE = 512  # MapLibre 的縮放級數以 512 px 為準：z7 的圖磚剛好在地圖縮放 7 時一比一顯示
-MAX_ZOOM = 7
+TILE = 512  # MapLibre 的縮放級數以 512 px 為準：z6 的圖磚剛好在地圖縮放 6 時一比一顯示
+MAX_ZOOM = 6
 # 分級門檻（人/km²），對數間距；7 級剛好對應 7 階的橘色循序色
 THRESHOLDS = [1, 10, 50, 250, 1000, 5000]
 # GHS-POP 把普查區的人口依建成區分配到格子，沒有建成區的普查區會平均攤到整區，沙漠、凍原上出現大片
@@ -69,8 +70,47 @@ def version(colors: list[str]) -> str:
     return hashlib.sha256(spec.encode()).hexdigest()[:8]
 
 
+def trim(out: Path, colors: list[str]) -> bool:
+    """已經有一份縮放級數比較多、其他設定都一樣的圖磚（部署時快取裡的上一版）：拿掉多的級數就好，不必重新下載 5.8 GB。
+
+    每一級都是各自從原始檔算的，留下來的跟重新產生的一樣。檔案沒變，網址裡的版本也照舊（看過的人不用重新下載）。
+    """
+    meta_path = out / "meta.json"
+    if not meta_path.exists():
+        return False
+    meta = json.loads(meta_path.read_text(encoding="utf-8"))
+    same = {"epochs": EPOCHS, "tileSize": TILE, "thresholds": THRESHOLDS, "minDensity": MIN_DENSITY, "colors": colors}
+    old_spec = json.dumps([FORMAT, TILE, meta["maxzoom"], THRESHOLDS, MIN_DENSITY, colors])
+    if (
+        meta["maxzoom"] <= MAX_ZOOM
+        or any(meta.get(k) != v for k, v in same.items())
+        or meta["version"] != hashlib.sha256(old_spec.encode()).hexdigest()[:8]  # 產生方式（FORMAT）也要一樣
+    ):
+        return False
+    folder = out / meta["version"]
+    counts = [sum(bin(b).count("1") for b in base64.b64decode(bits)) for bits in meta["tiles"][: MAX_ZOOM + 1]]
+    sizes = {}
+    for epoch in EPOCHS:
+        files = [p for z in range(MAX_ZOOM + 1) for p in (folder / str(epoch) / str(z)).rglob("*.png")]
+        if len(files) != sum(counts):
+            print(f"  {epoch} 年的圖磚有 {len(files)} 張，應為 {sum(counts)}，改成重新產生")
+            return False
+        sizes[str(epoch)] = sum(p.stat().st_size for p in files)
+    # 先換掉 meta.json 再刪檔：中途停下來也不會留下指到不存在的圖磚的 meta.json
+    old_max = meta["maxzoom"]
+    meta |= {"maxzoom": MAX_ZOOM, "tiles": meta["tiles"][: MAX_ZOOM + 1], "bytes": sizes, "generatedAt": now_iso()}
+    write_json(meta_path, meta, quiet=True)
+    for epoch in EPOCHS:
+        for z in range(MAX_ZOOM + 1, old_max + 1):
+            shutil.rmtree(folder / str(epoch) / str(z), ignore_errors=True)
+    print(f"  上一版的圖磚拿掉 z{MAX_ZOOM + 1} 以上：剩 {sum(counts)} 個圖磚位置 × {len(EPOCHS)} 期，{sum(sizes.values()) / 2**20:.0f} MB")
+    return True
+
+
 def build() -> None:
     colors = ramp()
+    if trim(OUT, colors):
+        return
     ver = version(colors)
     # 先寫到暫存資料夾，全部成功才換掉舊的：部署時下載失敗，快取裡上一版的圖磚還在（見 deploy.yml）
     tmp = OUT.with_name(OUT.name + ".tmp")

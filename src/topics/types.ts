@@ -321,7 +321,7 @@ export interface ClockAt {
 export interface GridSpec {
   /** tiles/ 底下的資料夾，由 pipeline 產生（不進版本控制，部署時才有） */
   dir: string;
-  /** 切換鈕與標題上的名稱，預設「1 km 網格」 */
+  /** 切換鈕與標題上的名稱，預設「約 1.2 km 網格」 */
   label?: Text;
   /** 網格模式的地圖說明（也是匯出圖片的副標題） */
   subtitle?: Text;

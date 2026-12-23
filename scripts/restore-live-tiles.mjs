@@ -9,7 +9,7 @@
  * - 每一期的總大小要跟 meta.json 的 bytes 一樣，全部拿齊才寫 meta.json（deploy.yml 用它判斷這種網格在不在）。
  * - 有拿回任何一種時，在 GITHUB_OUTPUT 寫 restored=true。
  * - GitHub Pages 會限流（HTTP 429；48 個連線全速拿，幾秒就被擋）：固定每秒 RATE 個，被擋時全部一起停一分鐘以上
- *   （照 Retry-After），再把速度減半接著拿。人口密度約 6 萬個檔，每秒 60 個約 17 分鐘。
+ *   （照 Retry-After），再把速度減半接著拿。人口密度約 2 萬個檔，每秒 60 個約 6 分鐘。
  * 環境變數：TILES_FROM 網站的網址（預設線上的網站）、TILES_OUT 輸出的資料夾（預設 public/tiles）、RATE 每秒幾個（預設 60）、
  * PAUSE 被限流時至少停幾毫秒（預設 60000）。
  */

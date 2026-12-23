@@ -1,6 +1,6 @@
 /**
  * 網格圖層：指標有 grid 時，地圖可以從國家平均切到 pipeline 產生的 Web Mercator 點陣圖磚，依固定的分級上色。
- * - 人口密度的 1 km 網格（pipeline/topics/population_density_tiles.py）：JRC GHS-POP R2023A，1975–2030 每 5 年一期。
+ * - 人口密度的約 1.2 km 網格（pipeline/topics/population_density_tiles.py）：JRC GHS-POP R2023A，1975–2030 每 5 年一期。
  * - 暖化的 0.5° 網格（pipeline/topics/temperature_grid_tiles.py）：CRU TS，每年一期。
  * - 太陽能、風能的約 2 km 網格（pipeline/topics/renewables_grid_tiles.py）：長期平均，只有一期。
  * - 夜間燈光的約 500 m 網格（pipeline/topics/night_lights_tiles.py）：EOG VNL V2，幾年一期，有夜色底（backdrop）。
@@ -141,16 +141,16 @@ export async function loadGridTile(
   return { data: await res.arrayBuffer() };
 }
 
-// 預設是人口密度 1 km 網格的文字；其他網格在指標的 grid 設定裡覆寫（gridLabels）
+// 預設是人口密度約 1.2 km 網格的文字；其他網格在指標的 grid 設定裡覆寫（gridLabels）
 const GRID_TEXT = defineMessages({
   zh: {
-    /** 「國家平均 / 1 km 網格」切換 */
+    /** 「國家平均 / 約 1.2 km 網格」切換 */
     mode: '呈現方式',
     countryAverage: '國家平均',
-    grid: '1 km 網格',
+    grid: '約 1.2 km 網格',
     title: (label: string, grid: string) => `${label}（${grid}）`,
     /** 匯出圖片的副標題；畫面上的說明再加一句 hover 的提示 */
-    subtitle: '每個約 1 km 見方的格子裡，每平方公里住多少人（JRC GHS-POP，每 5 年一期）。',
+    subtitle: '每個約 1.2 km 見方的格子裡，每平方公里住多少人（JRC GHS-POP，每 5 年一期）。',
     hoverHint: '滑鼠移到國家上會顯示國家平均。',
     /** 圖例：哪一期、縮小時是平均 */
     note: (epoch: number, projected: boolean) => `${epoch} 年網格${projected ? '（推估）' : ''} · 縮小時為範圍內平均`,
@@ -163,9 +163,9 @@ const GRID_TEXT = defineMessages({
   en: {
     mode: 'Display',
     countryAverage: 'Country average',
-    grid: '1 km grid',
+    grid: '~1.2 km grid',
     title: (label, grid) => `${label} (${grid})`,
-    subtitle: 'People per km² in each cell of a grid about 1 km across (JRC GHS-POP, every 5 years).',
+    subtitle: 'People per km² in each cell of a grid about 1.2 km across (JRC GHS-POP, every 5 years).',
     hoverHint: ' Hover over a country to see its average.',
     note: (epoch, projected) => `${epoch} grid${projected ? ' (projection)' : ''} · averaged when zoomed out`,
     flatIn3d: 'In 3D the grid stays flat; only the map tilts',

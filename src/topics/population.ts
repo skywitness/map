@@ -29,8 +29,8 @@ export const population: TopicDefinition = {
     },
     {
       name: {
-        zh: 'European Commission JRC, GHS-POP R2023A（人口密度的 1 km 網格、框選估算）',
-        en: 'European Commission JRC, GHS-POP R2023A (1 km population density grid and area estimates)',
+        zh: 'European Commission JRC, GHS-POP R2023A（人口密度的網格、框選估算）',
+        en: 'European Commission JRC, GHS-POP R2023A (population density grid and area estimates)',
       },
       url: 'https://human-settlement.emergency.copernicus.eu/ghs_pop2023.php',
       license: 'CC BY 4.0',
