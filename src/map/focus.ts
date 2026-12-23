@@ -2,6 +2,26 @@ import { geoArea } from 'd3-geo';
 import type { CountryFeature } from './geometry';
 
 type Bounds = [[number, number], [number, number]];
+
+/** 要地圖移過去的地方（WorldMap 的 focusBox）：key 改變時移動 */
+export interface FocusTarget {
+  /** [西, 南, 東, 北]；null 是回到預設的視角（只有 auto 的、使用者沒動過地圖才回去） */
+  box: [number, number, number, number] | null;
+  key: number;
+  /** 最多放大到幾級（預設 8） */
+  maxZoom?: number;
+  /** 地圖下緣被蓋住的高度（我的路線的高度剖面） */
+  bottom?: number;
+  /** 換主題、換指標時自己移動的（app/topicCamera.ts），不是使用者點的：轉得遠就慢一點，之後也才能自己回到預設的視角 */
+  auto?: boolean;
+  /** 有資料的國家的位置：已經看得到大半時不移動 */
+  points?: [number, number][];
+}
+
+/** 自己移動的時間（毫秒）：依轉過的角度，隔壁洲約 1.2 秒、轉到地球另一邊約 1.8 秒，看得出地球在轉 */
+export function autoMoveMs(degrees: number): number {
+  return Math.round(Math.min(1800, 900 + 9 * Math.max(0, degrees)));
+}
 interface Part {
   w: number;
   s: number;

@@ -134,6 +134,8 @@ const indicators: IndicatorDef[] = ITEMS.map((item) => ({
   unit: { zh: '站', en: 'stations' },
   file: `${item.id}-stations.json`,
   defaultYear: LAST,
+  // 只有日本：換過來時地圖轉到日本（國家不上色，app/topicCamera.ts 看不出範圍）
+  focus: [126, 26, 147, 46],
   layer: { kind: 'none' },
   format: stationsText,
   formatTick: (v) => fixed(v, 0),

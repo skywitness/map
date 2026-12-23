@@ -255,7 +255,10 @@ export interface IndicatorDef {
    * 走「地圖上標數值」同一個圖層（useValueLabels），always 時不必打開數值也一直寫；回傳 null 的國家不寫
    */
   mapLabels?: { text: (value: number, iso3: string) => string | null; always?: boolean };
-  /** 換到這個指標時地圖移到這個範圍（同主題的 focus，2026-10-30 起，北極航道） */
+  /**
+   * 換到這個指標時地圖移到這個範圍（同主題的 focus，2026-10-30 起，北極航道）。國家上色或畫比例圓、資料只有某一區的不必寫，
+   * 地圖會自己轉過去（app/topicCamera.ts）；只有某一區的點圖（kind: 'none'）看不出範圍，要寫
+   */
   focus?: [number, number, number, number];
   /**
    * 不上色的自然地理圖底下鋪淡的地形陰影（2026-11-02，新7、新8；國家不上色的 layer.kind 'none' 才用，面量圖不要鋪）：
@@ -1420,7 +1423,7 @@ export interface TopicDefinition {
   places?: PlaceDef[];
   /**
    * 換到這個主題時（沒有選國家）地圖移到這個範圍 [西, 南, 東, 北]（2026-10-30 起，企鵝在哪裡、南極的冰下湖：
-   * 資料都在南極，預設以台灣為中心的地球儀看不到）。跟側欄的 focusBox 走同一條路（App 的 moveToBox）。
+   * 資料都在南極，預設以台灣為中心的地球儀看不到）。跟側欄的 focusBox 走同一條路（app/topicCamera.ts）。
    * 也可以是依時間軸年份給範圍的函式（2026-10-30 起，板塊漂移：打開時對著那個年代的大陸），只在換過來時算一次
    */
   focus?: [number, number, number, number] | ((year: number) => [number, number, number, number]);

@@ -49,16 +49,16 @@ export const SHAPELESS: [string, [number, number]][] = [
 export const EARTH_RADIUS_KM = 6371.0088;
 export const NO_DATA = MAP_TOKENS.noData;
 /**
- * 換年份、換指標時國家顏色的漸變時間（毫秒）。播放（一年 120 ms）時用間隔的一部分（FILL_FADE_SHARE），
+ * 換年份、換指標時國家顏色的漸變時間（毫秒；2026-12-24 從 280 加長，先快後慢的變化原本幾乎看不出來）。播放（一年 120 ms）時用間隔的一部分（FILL_FADE_SHARE），
  * 拖時間軸時間隔太短（FILL_FADE_MIN_MS），直接換，顏色才不會落後拉桿一兩年
  */
-export const FILL_FADE_MS = 280;
+export const FILL_FADE_MS = 420;
 /** 播放、連續換年份時的漸變最多佔間隔的幾成（2026-10-29）：一年 120 ms 時漸變約 70 ms，不會落後；拖拉桿時間隔太短，直接換 */
 export const FILL_FADE_SHARE = 0.6;
 /** 間隔短於這個（拖時間軸）就不漸變 */
 export const FILL_FADE_MIN_MS = 60;
 /** 換指標、主題時的漸變（比換年份慢，看得出整張地圖換了；新的資料到了才開始，見 App.tsx 的 mapShot） */
-export const FILL_SWITCH_MS = 450;
+export const FILL_SWITCH_MS = 700;
 /**
  * 選取的國家外框底下光暈的寬度（px）；新選到時從更寬收到這個寬度（SELECT_PULSE_MS）。
  * 2026-10-30 起是 0：使用者不要選取的國界加粗（data-highlight 跟一般國界一樣細），圖層與動畫的程式留著，要恢復改回 6.5
@@ -540,7 +540,8 @@ export function dataLayers(dark: boolean): LayerSpecification[] {
       layout: { 'line-cap': 'round', 'line-join': 'round', 'line-sort-key': ['-', 0, ['get', 'w']] },
       paint: {
         'line-color': dark ? '#0b0b0b' : '#ffffff',
-        'line-width': ['+', ['get', 'w'], 2],
+        // 襯底比弧線寬 2 px；弧線從 0 長出來時（漸變）襯底也從 0 開始
+        'line-width': ['+', ['get', 'w'], ['min', 2, ['*', 2, ['get', 'w']]]],
         'line-opacity': 0.55,
       },
     },

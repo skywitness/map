@@ -41,7 +41,7 @@ import { BASEMAP_COUNTRY_BORDER, type Basemap } from './basemaps';
 import { useHotkeys } from '../controls/hotkeys';
 import { boxPolygon, type Box } from './boxEstimate';
 import { FLOW_PRESENCE_WIDTH, flowColors, flowText, flowWidth, greatCircle, type FlowSelection } from './flows';
-import { focusBounds, mapInsets, polarCap, poleZoom } from './focus';
+import { autoMoveMs, focusBounds, mapInsets, polarCap, poleZoom, type FocusTarget } from './focus';
 import { unwrapAntimeridian, type CountryFeature } from './geometry';
 import { canvasToPng, captureMap, composeMapImage, type ImageLegend, type MapImageContent } from './exportImage';
 import {
@@ -296,8 +296,8 @@ interface WorldMapProps {
   onDetailNeeded?: () => void;
   /** 地圖外面（主題的側欄）要標出的一組線，跟滑過時一樣；null 時取消 */
   lineHighlight?: { overlay: string; group: number } | null;
-  /** key 改變時把地圖移到這個範圍 [西, 南, 東, 北]（主題的側欄點某條河） */
-  focusBox?: { box: [number, number, number, number]; key: number; maxZoom?: number; bottom?: number } | null;
+  /** key 改變時把地圖移到這個範圍（主題的側欄點某條河；換主題、換指標時自己移動的有 auto） */
+  focusBox?: FocusTarget | null;
   /**
    * 滑到地圖上任何一點（含海上）時的資訊（主題的 pointer，2026-10-28 起，地球的另一邊）：在國家上時幾行接在國家的
    * tooltip 下面，海上時自己是一個 tooltip（title 加幾行）；mark 是跟著游標動的小記號（游標的對蹠點）
@@ -352,6 +352,9 @@ export interface WorldMapHandle {
   showPlace: (target: { lng: number; lat: number; point?: { overlay: string; index: number } }) => void;
 }
 
+/** 換指標時自己轉到另一區：從這一級以下（全球視角）直接轉過去；比它近的先拉遠再移（flyTo） */
+const AUTO_LINEAR_ZOOM = 4.5;
+
 /** 圖例卡片收起來沒（localStorage，'0' 是收起） */
 const LEGEND_KEY = 'legendOpen';
 
@@ -391,6 +394,13 @@ export function WorldMap(props: WorldMapProps) {
   const revisionRef = useRef(revision);
   revisionRef.current = revision;
   const ready = revision > 0;
+  /**
+   * 鏡頭上一次自己停在哪裡（一開始的視角、換主題或指標時自己移過去的地方；home 是預設的視角）。現在的鏡頭還在那裡，
+   * 就是使用者沒動過地圖，換到全球的資料時可以自己轉回來；動過就不搶（2026-12-24）
+   */
+  const restRef = useRef<{ center: [number, number]; zoom: number; home: boolean } | null>(null);
+  /** 正在自己移動 */
+  const autoMovingRef = useRef(false);
   /** 資料圖層目前是否在地圖上（切換底圖、等新樣式載入的期間是 false） */
   const installedRef = useRef(false);
   /** 分層設色、地形陰影插在這個圖層前面（底圖的水域，海面才會蓋住海底地形） */
@@ -741,6 +751,7 @@ export function WorldMap(props: WorldMapProps) {
         });
         mapRef.current = map;
         const m = map;
+        restRef.current = { center: INITIAL_CENTER, zoom: map.getZoom(), home: true };
         // 開發時方便在瀏覽器主控台檢查地圖狀態
         if (import.meta.env.DEV) (window as unknown as { __map?: MaplibreMap }).__map = m;
         // 樣式一解析完就加上資料圖層，不等 'load'（要等第一個畫面的底圖圖磚全部下載完，手機上要好幾秒）
@@ -919,7 +930,7 @@ export function WorldMap(props: WorldMapProps) {
   }, [revision, countryCollection, tinyCollection, tinyColumnCollection]);
 
   const mapContext = { mapRef, installedRef, ready, revision };
-  useCountryFills(mapContext, { countries, shapeless, values, colorScale, categories, indicator, flagsOn, highlightCategory });
+  useCountryFills(mapContext, { countries, shapeless, values, colorScale, categories, indicator, flagsOn, highlightCategory, threeD });
   const { gridUrl, backdrop } = useRasterLayers(mapContext, { grid, flags, flagsOn, countries, tinyCollection });
   // 地圖上的數值：網格、3D 時不標（網格的格子不是國家的值；立體圖形會被字蓋住）
   // 3D 時數字浮在柱子（比例圓）或立起來的國家（面量圖）上面（2026-11-01）；有地形的主題、類別圖不立起來，高度 0
@@ -1207,15 +1218,57 @@ export function WorldMap(props: WorldMapProps) {
       cancelAnimationFrame(bubbleFrameRef.current);
       draw(target);
     }
-    // 3D 柱子：底面固定，高度與數值成正比（線性，總量才能直接比較）；最高的柱子是所有年份的最大值
-    const columns: GeoJSON.Feature[] = entries.map(([iso3, v]) => ({
-      type: 'Feature',
-      properties: { iso3, h: v / bubbleMax },
-      geometry: circlePolygon(anchors.get(iso3)!, COLUMN_RADIUS_KM),
-    }));
-    (map.getSource('columns') as GeoJSONSource).setData({ type: 'FeatureCollection', features: columns });
   }, [revision, values, radius, anchors, bubbleMax, indicator, countryTable, lang, pies, selected]);
-  useEffect(() => () => cancelAnimationFrame(bubbleFrameRef.current), []);
+  useEffect(
+    () => () => {
+      for (const frame of [bubbleFrameRef, columnFrameRef, flowFrameRef]) cancelAnimationFrame(frame.current);
+    },
+    [],
+  );
+
+  // 3D 柱子：底面固定，高度與數值成正比（線性，總量才能直接比較）；最高的柱子是所有年份的最大值。
+  // 3D 打開時高度也漸變（2026-12-24），時間跟比例圓一樣；平面時柱子沒有畫出來，直接換
+  const columnShownRef = useRef(new Map<string, number>());
+  const columnFrameRef = useRef(0);
+  const columnChangedRef = useRef(-Infinity);
+  const columnRevisionRef = useRef(-1);
+  useEffect(() => {
+    const map = mapRef.current;
+    if (!ready || !map || !installedRef.current) return;
+    const target = new Map<string, number>();
+    if (indicator.layer.kind === 'bubble') {
+      for (const [iso3, v] of values) if (v > 0 && anchors.has(iso3) && (!pies?.only || pies.shares.has(iso3))) target.set(iso3, v / bubbleMax);
+    }
+    const from = columnShownRef.current;
+    const source = map.getSource('columns') as GeoJSONSource;
+    const shapes = new Map([...new Set([...from.keys(), ...target.keys()])].flatMap((id) => (anchors.has(id) ? [[id, circlePolygon(anchors.get(id)!, COLUMN_RADIUS_KM)] as const] : [])));
+    const draw = (heights: Map<string, number>) => {
+      const features: GeoJSON.Feature[] = [];
+      for (const [iso3, h] of heights) {
+        const geometry = shapes.get(iso3);
+        if (geometry && h > 0) features.push({ type: 'Feature', properties: { iso3, h }, geometry });
+      }
+      source.setData({ type: 'FeatureCollection', features });
+      columnShownRef.current = heights;
+    };
+    const now = performance.now();
+    const duration = Math.min(FILL_FADE_MS, (now - columnChangedRef.current) * FILL_FADE_SHARE);
+    columnChangedRef.current = now;
+    const fade =
+      threeD && revision === columnRevisionRef.current && duration >= FILL_FADE_MIN_MS * FILL_FADE_SHARE && !matchMedia(REDUCED_MOTION).matches;
+    columnRevisionRef.current = revision;
+    cancelAnimationFrame(columnFrameRef.current);
+    if (!fade) return draw(target);
+    const start = performance.now();
+    const step = (time: number) => {
+      const k = Math.min(1, Math.max(0, (time - start) / duration));
+      const eased = 1 - (1 - k) ** 3;
+      draw(k === 1 ? target : new Map([...shapes.keys()].map((id) => [id, (from.get(id) ?? 0) + ((target.get(id) ?? 0) - (from.get(id) ?? 0)) * eased])));
+      if (k < 1) columnFrameRef.current = requestAnimationFrame(step);
+    };
+    columnFrameRef.current = requestAnimationFrame(step);
+    // 進出 3D 不重跑：柱子一直有資料，只是換圖層顯示
+  }, [revision, values, anchors, bubbleMax, indicator, pies]);
 
   // 資料第一次畫到地圖上：通知 App（之後才載入精細國界、預先下載），並留下 performance mark「map-data」
   // 給載入速度量測用（DESIGN.md 第 13 節）。不上色的指標（純地圖、路網）以國界畫上為準
@@ -1547,13 +1600,52 @@ export function WorldMap(props: WorldMapProps) {
     // 只依 key（同一組再點一次也重來）、換底圖（source 是新的）；picked 跟著 key 變
   }, [ready, revision, routeAnimation?.key, picked]);
 
-  /* ── 主題側欄點某條河：把地圖移到它的範圍 ── */
+  /* ── 主題側欄點某條河：把地圖移到它的範圍；換主題、指標時自己移到資料所在的地方（focusBox.auto） ── */
   useEffect(() => {
     const map = mapRef.current;
     if (!ready || !map || !focusBox) return;
+    const { auto = false, points } = focusBox;
+    const here = map.getCenter();
+    /** 從現在的中心轉到那裡是幾度 */
+    const degreesTo = (at: [number, number]) => (geoDistance([here.lng, here.lat], at) * 180) / Math.PI;
+    /** 移動；自己移動的記下停在哪裡（移到一半換大小也會有 moveend，還在動就再等） */
+    const move = (home: boolean, go: (map: MaplibreMap) => void) => {
+      if (!auto) return go(map);
+      map.stop();
+      autoMovingRef.current = true;
+      const onEnd = () => {
+        if (map.isMoving()) return;
+        map.off('moveend', onEnd);
+        autoMovingRef.current = false;
+        const { lng, lat } = map.getCenter();
+        restRef.current = { center: [lng, lat], zoom: map.getZoom(), home };
+      };
+      map.on('moveend', onEnd);
+      go(map);
+      // 直接跳過去（減少動態效果）或框不出範圍時已經停下，不會再有 moveend
+      if (!map.isMoving()) onEnd();
+    };
+    if (!focusBox.box) {
+      const rest = restRef.current;
+      const untouched = autoMovingRef.current || (rest !== null && degreesTo(rest.center) < 1 && Math.abs(map.getZoom() - rest.zoom) < 0.1);
+      if (!auto || !rest || rest.home || !untouched) return;
+      const zoom = fitGlobeZoom(map.getContainer().clientHeight);
+      return move(true, (m) => m.easeTo({ center: INITIAL_CENTER, zoom, duration: autoMoveMs(degreesTo(INITIAL_CENTER)) }));
+    }
     const [w, s, e, n] = focusBox.box;
     // 扣掉按鈕列與浮在地圖上的清單、國家側欄（mapInsets，跟 focus 一樣；世界地圖主題的行政區清單 2026-11-01 起也是）
     const inset = mapInsets(map.getContainer());
+    if (points && !autoMovingRef.current) {
+      const { clientWidth: width, clientHeight: height } = map.getContainer();
+      // 地球儀邊緣的國家雖然在畫面上，但是壓得很扁，離中心 60° 以內才算看得到
+      const seen = points.filter((p) => {
+        if (projection === 'globe' && degreesTo(p) > 60) return false;
+        const at = map.project(p);
+        return at.x > inset.left && at.x < width - inset.right && at.y > inset.top && at.y < height - inset.bottom;
+      });
+      if (seen.length >= points.length * 0.7) return;
+    }
+    const duration = auto ? autoMoveMs(degreesTo([(w + e) / 2, (s + n) / 2])) : 900;
     // 一整圈的極區（南極、臭氧洞、北極航道、極光）：從極點正上方看，外緣那一圈避開浮在地圖上的面板（地圖中心不移）。
     // 南極照南極地圖的慣例 0° 經線朝上；北極照 NSIDC 的極區圖（EPSG:3413）西經 45° 朝下
     const cap = polarCap(focusBox.box);
@@ -1563,30 +1655,35 @@ export function WorldMap(props: WorldMapProps) {
         Math.min(height, width) * 0.3,
         Math.min(height / 2 - Math.max(inset.top, inset.bottom), width / 2 - Math.max(inset.left, inset.right)) - 16,
       );
-      map.easeTo({
-        center: [cap.pole > 0 ? -45 : 0, cap.pole * 90],
-        zoom: poleZoom(cap.edge, radius, height, map.getVerticalFieldOfView()),
-        bearing: 0,
-        duration: 900,
-      });
-      return;
+      return move(false, (m) =>
+        m.easeTo({
+          center: [cap.pole > 0 ? -45 : 0, cap.pole * 90],
+          zoom: poleZoom(cap.edge, radius, height, m.getVerticalFieldOfView()),
+          bearing: 0,
+          duration: auto ? autoMoveMs(degreesTo([0, cap.pole * 90])) : 900,
+        }),
+      );
     }
-    map.fitBounds(
-      [
-        [w, s],
-        [e, n],
-      ],
-      {
-        padding: {
-          top: 48 + inset.top / 2,
-          left: 48 + inset.left,
-          right: 48 + inset.right,
-          bottom: 48 + Math.min(focusBox.bottom ?? 0, map.getContainer().clientHeight / 2),
+    move(false, (m) =>
+      m.fitBounds(
+        [
+          [w, s],
+          [e, n],
+        ],
+        {
+          padding: {
+            top: 48 + inset.top / 2,
+            left: 48 + inset.left,
+            right: 48 + inset.right,
+            bottom: 48 + Math.min(focusBox.bottom ?? 0, m.getContainer().clientHeight / 2),
+          },
+          maxZoom: focusBox.maxZoom ?? 8,
+          duration,
+          bearing: m.getBearing(),
+          // 從全球視角轉到另一洲：直接轉過去（預設的飛行會先縮小再放大，地球忽大忽小）
+          linear: points !== undefined && m.getZoom() < AUTO_LINEAR_ZOOM,
         },
-        maxZoom: focusBox.maxZoom ?? 8,
-        duration: 900,
-        bearing: map.getBearing(),
-      },
+      ),
     );
     // 只依 key：同一個範圍再點一次也要移過去；ready 是第一個畫面還沒好時就要移過去的（主題的 focus）
   }, [ready, focusBox?.key]);
@@ -1665,10 +1762,49 @@ export function WorldMap(props: WorldMapProps) {
 
   // 夥伴國塗上淡底色；換國家、換方向時先清掉上一次的
   const tintedRef = useRef<string[]>([]);
+  // 弧線的粗細也漸變（2026-12-24）：同一國換年份、換商品時從舊的粗細變到新的，新的夥伴與剛選的國家從 0 長出來；
+  // 時間跟國家的顏色一樣（播放時用間隔的一部分）
+  const flowShownRef = useRef<{ key: string; widths: Map<string, number> }>({ key: '', widths: new Map() });
+  const flowChangedRef = useRef(-Infinity);
+  const flowFrameRef = useRef(0);
+  const flowKey = flows ? `${revision}|${flows.origin}|${flows.direction}` : '';
   useEffect(() => {
     const map = mapRef.current;
     if (!ready || !map || !installedRef.current) return;
-    (map.getSource('flows') as GeoJSONSource).setData(flowData.lines);
+    const source = map.getSource('flows') as GeoJSONSource;
+    const target = new Map(flowData.lines.features.map((f) => [f.properties!.iso3 as string, f.properties!.w as number]));
+    const from = flowShownRef.current.key === flowKey ? flowShownRef.current.widths : new Map<string, number>();
+    const now = performance.now();
+    const duration = Math.min(FILL_FADE_MS, (now - flowChangedRef.current) * FILL_FADE_SHARE);
+    flowChangedRef.current = now;
+    cancelAnimationFrame(flowFrameRef.current);
+    if (target.size === 0 || duration < FILL_FADE_MIN_MS * FILL_FADE_SHARE || matchMedia(REDUCED_MOTION).matches) {
+      source.setData(flowData.lines);
+      flowShownRef.current = { key: flowKey, widths: target };
+    } else {
+      const widths = new Map([...target.keys()].map((id) => [id, from.get(id) ?? 0]));
+      flowShownRef.current = { key: flowKey, widths };
+      source.setData({
+        ...flowData.lines,
+        features: flowData.lines.features.map((f) => ({ ...f, properties: { ...f.properties, w: widths.get(f.properties!.iso3 as string)! } })),
+      });
+      const start = performance.now();
+      const step = (time: number) => {
+        const k = Math.min(1, Math.max(0, (time - start) / duration));
+        const eased = 1 - (1 - k) ** 3;
+        // 只送變了的粗細，幾何不重送（跟比例圓的 sendBubbles 一樣用 updateData）
+        const update: GeoJSONFeatureDiff[] = [];
+        for (const [id, to] of target) {
+          const w = k === 1 ? to : (from.get(id) ?? 0) + (to - (from.get(id) ?? 0)) * eased;
+          if (w === widths.get(id)) continue;
+          widths.set(id, w);
+          update.push({ id, addOrUpdateProperties: [{ key: 'w', value: w }] });
+        }
+        if (update.length) source.updateData({ update });
+        if (k < 1) flowFrameRef.current = requestAnimationFrame(step);
+      };
+      flowFrameRef.current = requestAnimationFrame(step);
+    }
     (map.getSource('flow-ends') as GeoJSONSource).setData(flowData.ends);
     for (const id of tintedRef.current) map.setFeatureState({ source: 'countries', id }, { tint: false });
     const colors = flowColors(flows?.direction ?? 'export');

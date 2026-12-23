@@ -66,6 +66,8 @@ function part(opts: {
       id: opts.id,
       unit: { zh: '個城市', en: 'cities' },
       file: `${opts.id}.json`,
+      // 只有歐洲的城市：換過來時地圖轉到歐洲（國家不上色，app/topicCamera.ts 看不出範圍）
+      focus: [-25, 34, 45, 71],
       layer: { kind: 'none' },
       format: count,
       formatTick: (v) => fixed(v, 0),

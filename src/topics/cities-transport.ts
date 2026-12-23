@@ -9,6 +9,9 @@ import type { TopicPart } from './parts';
  * 城市的值畫成點，國家不上色（排名表是有資料的城市數）。
  */
 
+// 只有歐洲的城市：換過來時地圖轉到歐洲（國家不上色，app/topicCamera.ts 看不出範圍）
+const EUROPE: [number, number, number, number] = [-25, 34, 45, 71];
+
 const COMMUTE_FILE = 'commute.json';
 const MODE_LABELS: [string, { zh: string; en: string }][] = [
   ['pt', { zh: '大眾運輸', en: 'public transport' }],
@@ -176,6 +179,7 @@ export const cityTransportPart: TopicPart = {
       },
       unit: { zh: '個城市', en: 'cities' },
       file: 'commute-transit.json',
+      focus: EUROPE,
       layer: { kind: 'none' },
       format: count,
       formatTick: (v) => fixed(v, 0),
@@ -191,6 +195,7 @@ export const cityTransportPart: TopicPart = {
       },
       unit: { zh: '個城市', en: 'cities' },
       file: 'commute-time.json',
+      focus: EUROPE,
       layer: { kind: 'none' },
       format: count,
       formatTick: (v) => fixed(v, 0),
@@ -206,6 +211,7 @@ export const cityTransportPart: TopicPart = {
       },
       unit: { zh: '個城市', en: 'cities' },
       file: 'transit-opinion-count/{item}.json',
+      focus: EUROPE,
       dimension: OPINION,
       layer: { kind: 'none' },
       format: count,

@@ -44,6 +44,7 @@ export function useCountryFills(
     indicator,
     flagsOn,
     highlightCategory,
+    threeD,
   }: {
     countries: CountryFeature[];
     shapeless: [string, [number, number]][];
@@ -53,11 +54,15 @@ export function useCountryFills(
     indicator: Indicator;
     flagsOn: boolean;
     highlightCategory: number | null;
+    /** 3D 打開時高度也漸變；平面時高度沒有畫出來，直接換 */
+    threeD: boolean;
   },
 ): void {
   // 面量圖、類別圖的顏色（與面量圖的 3D 高度）放在 feature-state，換年份時只改狀態，不重送幾何。
   // 顏色換年份、換指標時漸變（FILL_FADE_MS）：feature-state 的改變 MapLibre 不會自己做過渡，所以逐格算中間色
   const fillShownRef = useRef(new Map<string, string>());
+  /** 畫面上的 3D 高度（0–1） */
+  const heightShownRef = useRef(new Map<string, number>());
   const fillFrameRef = useRef(0);
   const fillRevisionRef = useRef(-1);
   /** 上一次顏色改變的時間（performance.now()） */
@@ -79,16 +84,18 @@ export function useCountryFills(
       v === undefined ? null : colorScale ? colorScale(v) : (categories?.color(v) ?? null);
     /** iso3 → 要畫的顏色；shapeless 的國家只有 tiny 的圓點 */
     const target = new Map<string, string>();
+    const heights = new Map<string, number>();
     const noData: CountryFeature[] = [];
     for (const c of countries) {
       const v = values.get(c.iso3);
       const color = colorOf(v);
       // 類別沒有高低，3D 時不拉高（只傾斜地圖），高度只給面量圖
       const h = on && v !== undefined && colorScale ? classHeight(thresholds, v) : 0;
-      map.setFeatureState({ source: 'countries', id: c.iso3 }, { on, h });
+      heights.set(c.iso3, h);
+      map.setFeatureState({ source: 'countries', id: c.iso3 }, { on });
       // 有上色、沒資料的國家加斜線（data-nodata）；國旗地圖不畫
       if (on && !flagsOn && color === null) noData.push(c);
-      map.setFeatureState({ source: 'tiny-columns', id: c.iso3 }, { on, h });
+      map.setFeatureState({ source: 'tiny-columns', id: c.iso3 }, { on });
       map.setFeatureState({ source: 'tiny', id: c.iso3 }, { on: on && color !== null });
       target.set(c.iso3, on && color !== null ? color : NO_DATA);
     }
@@ -142,6 +149,12 @@ export function useCountryFills(
       }
       map.setFeatureState({ source: 'tiny', id: iso3 }, { fill });
     };
+    const shownHeights = heightShownRef.current;
+    const raise = (iso3: string, h: number) => {
+      map.setFeatureState({ source: 'countries', id: iso3 }, { h });
+      map.setFeatureState({ source: 'tiny-columns', id: iso3 }, { h });
+      shownHeights.set(iso3, h);
+    };
 
     const shown = fillShownRef.current;
     const now = performance.now();
@@ -160,6 +173,7 @@ export function useCountryFills(
       !matchMedia(REDUCED_MOTION).matches;
     fillRevisionRef.current = revision;
     fillChangedRef.current = now;
+    if (!fade || !threeD) for (const [iso3, h] of heights) raise(iso3, h);
     if (!fade) {
       for (const [iso3, fill] of target) {
         paint(iso3, fill);
@@ -167,11 +181,15 @@ export function useCountryFills(
       }
       return;
     }
+    const lifts = [...heights].flatMap(([iso3, to]) => {
+      const from = shownHeights.get(iso3) ?? 0;
+      return from === to ? [] : [{ iso3, from, to }];
+    });
     const changes = [...target].flatMap(([iso3, to]) => {
       const from = shown.get(iso3) ?? to;
       return from === to ? [] : [{ iso3, from, to }];
     });
-    if (!changes.length) return;
+    if (!changes.length && !lifts.length) return;
     const start = performance.now();
     const step = (now: number) => {
       const k = Math.min(1, Math.max(0, (now - start) / duration));
@@ -181,6 +199,7 @@ export function useCountryFills(
         paint(iso3, fill);
         shown.set(iso3, fill);
       }
+      for (const { iso3, from, to } of lifts) raise(iso3, k === 1 ? to : from + (to - from) * eased);
       if (k < 1) fillFrameRef.current = requestAnimationFrame(step);
     };
     fillFrameRef.current = requestAnimationFrame(step);

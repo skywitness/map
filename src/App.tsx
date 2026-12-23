@@ -90,6 +90,8 @@ import {
 import { canAnalyse, groupOptions, pickYear } from './app/options';
 import { useOverlays, useSharedOverlays } from './app/overlays';
 import { usePies } from './app/pies';
+import { useTopicCamera } from './app/topicCamera';
+import type { FocusTarget } from './map/focus';
 import type { PinConfig } from './map/pins';
 import { worldTrend } from './app/trend';
 import { MapFallback } from './app/GlobePlaceholder';
@@ -471,7 +473,7 @@ export function App() {
   // 不用 effect 清掉：子元件的 effect 先跑，側欄一打開就標出的會被父元件換國家的 effect 清掉（2026-10-28 改）
   const panelKey = `${topic.id}:${state.country ?? ''}`;
   const [lineHighlight, setLineHighlight] = useState<{ key: string; overlay: string; group: number } | null>(null);
-  const [focusBox, setFocusBox] = useState<{ box: [number, number, number, number]; key: number; maxZoom?: number; bottom?: number } | null>(null);
+  const [focusBox, setFocusBox] = useState<FocusTarget | null>(null);
   const highlightLine = useCallback(
     (overlay: string, group: number | null) => setLineHighlight(group === null ? null : { key: panelKey, overlay, group }),
     [panelKey],
@@ -527,12 +529,8 @@ export function App() {
     [divModel],
   );
 
-  // 主題（或指標）的資料集中在一個地方（南極、北極航道）時，換過來就移過去；選了國家時照舊框住那個國家
-  const topicFocus = indicator.focus ?? topic.focus;
-  useEffect(() => {
-    // 主題的 focus 可以依年份給（板塊漂移：那個年代的大陸在哪裡），只在換過來時看一次
-    if (topicFocus && !state.country) moveToBox(typeof topicFocus === 'function' ? topicFocus(year) : topicFocus);
-  }, [topic.id, indicator.focus]);
+  // 換主題、換指標時地圖自己轉到資料所在的地方（app/topicCamera.ts）；選了國家時照舊看那個國家
+  useTopicCamera({ topic, indicator, item, year, data, loading, features, country: state.country, onMap: view === 'map', move: setFocusBox });
   const [marks, setMarksState] = useState<{ key: string; marks: MapMark[] } | null>(null);
   const setMarks = useCallback((list: MapMark[] | null) => setMarksState(list ? { key: panelKey, marks: list } : null), [panelKey]);
   const panelMarks = marks && marks.key === panelKey ? marks.marks : null;
